@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M0 (skeleton and CI)
-- **Last done:** M0 complete (2026-12-05): package `XML`, `scripts/check.sh`, CI on ubuntu-latest + macos-latest, vendored suite (2585 cases), catalog loader, conformance harness + runner, `expected-failures.txt` (all 2585 cases, "no parser yet").
-- **Next step:** M1 — characters and the scanner (encoding detection, line-end normalization, Char/Name/NameStartChar, comments, PIs, CDATA, character references, XML declaration; errors with line/column/byte offset).
+- **Current milestone:** M1 (characters and the scanner) — done.
+- **Last done:** M1 complete (2026-12-05): encoding detection + decoders (UTF-8, UTF-16, ISO-8859-1, US-ASCII), line-end normalization in the scanner, Char/Name/NameStartChar/NameChar productions, comments, PIs, CDATA, character references, XML declaration; errors carry line/column/byte offset. 106 unit tests, all passing.
+- **Next step:** M2 — elements, attributes and well-formedness (start/end/empty tags, attribute value normalization, well-formedness constraints, pull and push event APIs).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
@@ -27,3 +27,4 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 - 2026-12-05: repository set up with README, AGENTS, ROADMAP and STATUS.
 - 2026-12-05: M0 done — catalog loader, harness, runner, expected-failures list, CI; check.sh green locally (0/2585, as expected).
+- 2026-12-05: M1 done — error type, productions, encoding layer, scanner, and 106 unit tests (productions, encoding, scanner); check.sh green locally.
