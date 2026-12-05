@@ -18,6 +18,12 @@
 
 import Foundation
 
+/// Convert a decoded scalar value to a Unicode scalar. The encoding layer
+/// guarantees these are valid Unicode scalar values, so this never fails.
+internal func xmlScalar(_ c: UInt32) -> Unicode.Scalar {
+    Unicode.Scalar(c)!
+}
+
 /// A forward-only scanner over a decoded XML document.
 public struct Scanner {
     let scalars: [UInt32]
@@ -158,6 +164,94 @@ public struct Scanner {
         }
         throw XMLParserError(code: .badPI, line: line, column: column,
                               byteOffset: byteOffset, message: "unterminated processing instruction")
+    }
+
+    /// Read a comment and return its content (between `<!--` and `-->`).
+    /// The scanner must be positioned at the `<!--` of the comment.
+    public mutating func readComment() throws -> String {
+        guard matches([0x3C, 0x21, 0x2D, 0x2D]) else {
+            throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                  byteOffset: byteOffset, message: "expected <!--")
+        }
+        consume(4)
+        var content = ""
+        while index < scalars.count {
+            if matches([0x2D, 0x2D, 0x3E]) {
+                consume(3)
+                return content
+            }
+            if matches([0x2D, 0x2D]) {
+                throw XMLParserError(code: .badComment, line: line, column: column,
+                                      byteOffset: byteOffset, message: "-- not allowed inside comment")
+            }
+            if let c = peek() {
+                content.unicodeScalars.append(xmlScalar(c))
+            }
+            advance()
+        }
+        throw XMLParserError(code: .badComment, line: line, column: column,
+                              byteOffset: byteOffset, message: "unterminated comment")
+    }
+
+    /// Read a processing instruction and return its target and data.
+    /// The scanner must be positioned at the `<?` of the PI.
+    public mutating func readPI() throws -> (target: String, text: String) {
+        guard matches([0x3C, 0x3F]) else {
+            throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                  byteOffset: byteOffset, message: "expected <?")
+        }
+        consume(2)
+        // Read the target (Name).
+        var target = ""
+        while let c = peek() {
+            if c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || c == 0x3F { break }
+            target.unicodeScalars.append(xmlScalar(c))
+            advance()
+        }
+        guard !target.isEmpty else {
+            throw XMLParserError(code: .badPI, line: line, column: column,
+                                  byteOffset: byteOffset, message: "PI target must not be empty")
+        }
+        // Skip whitespace between target and data.
+        skipWhitespace()
+        // Read the data up to `?>`.
+        var text = ""
+        while index < scalars.count {
+            if matches([0x3F, 0x3E]) {
+                consume(2)
+                return (target, text)
+            }
+            if let c = peek() {
+                text.unicodeScalars.append(xmlScalar(c))
+            }
+            advance()
+        }
+        throw XMLParserError(code: .badPI, line: line, column: column,
+                              byteOffset: byteOffset, message: "unterminated processing instruction")
+    }
+
+    /// Read a CDATA section and return its content.
+    /// The scanner must be positioned at the `<!` of `<![CDATA[`.
+    public mutating func readCDATA() throws -> String {
+        let open: [UInt32] = [0x3C, 0x21, 0x5B, 0x43, 0x44, 0x41, 0x54, 0x41, 0x5B]
+        guard matches(open) else {
+            throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                  byteOffset: byteOffset, message: "expected <![CDATA[")
+        }
+        consume(open.count)
+        var content = ""
+        while index < scalars.count {
+            if matches([0x5D, 0x5D, 0x3E]) {
+                consume(3)
+                return content
+            }
+            if let c = peek() {
+                content.unicodeScalars.append(xmlScalar(c))
+            }
+            advance()
+        }
+        throw XMLParserError(code: .badCDATA, line: line, column: column,
+                              byteOffset: byteOffset, message: "unterminated CDATA section")
     }
 
     /// Skip a CDATA section: `<![CDATA[ ... ]]>`.

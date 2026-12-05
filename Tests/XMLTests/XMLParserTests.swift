@@ -1,0 +1,240 @@
+// XMLParserTests.swift
+// Unit tests for the pull parser: elements, attributes and well-formedness.
+
+import Testing
+@testable import XML
+
+/// Parse a UTF-8 string into a parser.
+private func parser(_ s: String) throws -> XMLParser {
+    try XMLParser(bytes: Array(s.utf8))
+}
+
+/// Collect every event from a document.
+private func events(_ s: String) throws -> [XMLEvent] {
+    let p = try parser(s)
+    var out: [XMLEvent] = []
+    while let e = try p.next() { out.append(e) }
+    return out
+}
+
+/// Parse and return the thrown error's code, or nil on success.
+private func errorCode(_ s: String) -> XMLParserError.Code? {
+    do { _ = try events(s); return nil }
+    catch let e as XMLParserError { return e.code }
+    catch { return nil }
+}
+
+@Suite("XMLParser: elements and attributes")
+struct ParserElementTests {
+    @Test func simpleElement() throws {
+        let ev = try events("<a/>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func elementWithText() throws {
+        let ev = try events("<a>hi</a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .text("hi"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func attributesArePreservedInOrder() throws {
+        let ev = try events("<a x=\"1\" y=\"2\"/>")
+        guard case .elementStart(_, let attrs)? = ev.first else {
+            Issue.record("expected elementStart first")
+            return
+        }
+        #expect(attrs == [
+            XMLAttribute(name: "x", value: "1"),
+            XMLAttribute(name: "y", value: "2"),
+        ])
+    }
+
+    @Test func nestedElements() throws {
+        let ev = try events("<a><b>z</b></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementStart(name: "b", attributes: []),
+            .text("z"),
+            .elementEnd(name: "b"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func selfClosingChild() throws {
+        let ev = try events("<a><b/><c/></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementStart(name: "b", attributes: []),
+            .elementEnd(name: "b"),
+            .elementStart(name: "c", attributes: []),
+            .elementEnd(name: "c"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func selfClosingRoot() throws {
+        let ev = try events("<a/>")
+        #expect(ev.count == 2)
+        #expect(ev.last == .elementEnd(name: "a"))
+    }
+
+    @Test func attributeValueNewlineBecomesSpace() throws {
+        let ev = try events("<a x=\"l1\nl2\"/>")
+        guard case .elementStart(_, let attrs)? = ev.first else {
+            Issue.record("expected elementStart first")
+            return
+        }
+        #expect(attrs[0].value == "l1 l2")
+    }
+
+    @Test func textPreservesNewlines() throws {
+        let ev = try events("<a>l1\nl2</a>")
+        #expect(ev.contains(.text("l1\nl2")))
+    }
+
+    @Test func emptyTextIsNotEmitted() throws {
+        let ev = try events("<a></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+}
+
+@Suite("XMLParser: comments and PIs")
+struct ParserCommentPItests {
+    @Test func commentInProlog() throws {
+        let ev = try events("<!-- c --><a/>")
+        #expect(ev == [
+            .comment(" c "),
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func commentInBody() throws {
+        let ev = try events("<a><!-- c --></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .comment(" c "),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func piInProlog() {
+        let ev = try! events("<?xml-stylesheet href=\"x\"?><a/>")
+        #expect(ev.first == .processingInstruction(target: "xml-stylesheet", text: "href=\"x\""))
+    }
+
+    @Test func piInBody() throws {
+        let ev = try events("<a><?target data?></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .processingInstruction(target: "target", text: "data"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func cdataInBody() throws {
+        let ev = try events("<a><![CDATA[x < y]]></a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .cdata("x < y"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func commentAfterRootIsAllowed() throws {
+        let ev = try events("<a/> <!-- tail -->")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+}
+
+@Suite("XMLParser: well-formedness")
+struct ParserWellFormednessTests {
+    @Test func mismatchedEndTag() {
+        #expect(errorCode("<a></b>") == .unexpectedConstruct)
+    }
+
+    @Test func missingEndTag() {
+        #expect(errorCode("<a>") == .unexpectedEOF)
+    }
+
+    @Test func contentAfterRoot() {
+        #expect(errorCode("<a/><b/>") == .unexpectedConstruct)
+    }
+
+    @Test func textAfterRoot() {
+        #expect(errorCode("<a/>x") == .unexpectedConstruct)
+    }
+
+    @Test func doctypeNotYetSupported() {
+        #expect(errorCode("<!DOCTYPE a><a/>") == .unexpectedConstruct)
+    }
+
+    @Test func nestingDepthLimit() {
+        let deep = "<a>".repeating(2) + "</a>".repeating(2)
+        let p = try! XMLParser(bytes: Array(deep.utf8), config: XMLParserConfig(maxNestingDepth: 1))
+        _ = try? p.next() // <a>
+        #expect((try? p.next()) == nil) // second <a> exceeds depth
+    }
+
+    @Test func attributeLimit() {
+        let many = (0..<10).map { "a\($0)=\"v\"" }.joined(separator: " ")
+        let doc = "<a \(many)/>"
+        do {
+            let p = try XMLParser(bytes: Array(doc.utf8), config: XMLParserConfig(maxAttributes: 5))
+            _ = try p.next()
+            Issue.record("expected limitExceeded")
+        } catch let e as XMLParserError {
+            #expect(e.code == .limitExceeded)
+        } catch {
+            Issue.record("wrong error type")
+        }
+    }
+
+    @Test func badNameStart() {
+        #expect(errorCode("<1a/>") == .badNameStart)
+    }
+
+    @Test func duplicateAttribute() {
+        #expect(errorCode("<a x=\"1\" x=\"2\"/>") == .badName)
+    }
+
+    @Test func emptyDocument() {
+        #expect(errorCode("") == .unexpectedEOF)
+    }
+
+    @Test func whitespaceOnlyDocument() {
+        #expect(errorCode("   ") == .unexpectedEOF)
+    }
+}
+
+@Suite("XMLParser: XML declaration")
+struct ParserXMLDeclTests {
+    @Test func declarationIsSkipped() throws {
+        let ev = try events("<?xml version=\"1.0\"?><a/>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func declarationWithEncoding() throws {
+        let ev = try events("<?xml version=\"1.0\" encoding=\"UTF-8\"?><a/>")
+        #expect(ev.count == 2)
+    }
+}
+
+private extension String {
+    func repeating(_ n: Int) -> String { String(repeating: self, count: n) }
+}

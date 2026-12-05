@@ -1,8 +1,8 @@
 # Status
 
-- **Current milestone:** M1 (characters and the scanner) — done.
-- **Last done:** M1 complete (2026-12-05): encoding detection + decoders (UTF-8, UTF-16, ISO-8859-1, US-ASCII), line-end normalization in the scanner, Char/Name/NameStartChar/NameChar productions, comments, PIs, CDATA, character references, XML declaration; errors carry line/column/byte offset. 106 unit tests, all passing.
-- **Next step:** M2 — elements, attributes and well-formedness (start/end/empty tags, attribute value normalization, well-formedness constraints, pull and push event APIs).
+- **Current milestone:** M2 (elements, attributes and well-formedness) — in progress.
+- **Last done:** M2 core (2026-12-05): pull parser emits element start/end with attributes, self-closing tags, comments and PIs in prolog and body; attribute value normalization; well-formedness checks (mismatched end tag, content after root, nesting/attribute limits); `XMLEvent` made `Equatable` via `XMLAttribute`. 28 new parser tests; 134 total, all passing.
+- **Next step:** M2 — verify the conformance suite moves off 0/2585 as valid cases start passing; then push/pull event APIs and the lightweight tree.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
