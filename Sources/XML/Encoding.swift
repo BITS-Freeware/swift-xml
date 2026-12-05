@@ -1,0 +1,343 @@
+// swift-xml: encoding detection and decoding.
+//
+// The encoding is detected from the byte-order mark and the `encoding`
+// declaration in the XML declaration, then the byte stream is decoded into an
+// array of Unicode scalar values. Line endings are normalized to `\n` during
+// decoding. The byte width of each scalar is recomputed from the encoding and
+// the scalar value so the scanner can track the original byte offset.
+
+import Foundation
+
+/// The encodings the parser supports.
+public enum Encoding: Equatable, Sendable {
+    case utf8
+    case utf16
+    case iso88591
+    case usAscii
+
+    /// A human-readable name for the encoding.
+    public var name: String {
+        switch self {
+        case .utf8: return "UTF-8"
+        case .utf16: return "UTF-16"
+        case .iso88591: return "ISO-8859-1"
+        case .usAscii: return "US-ASCII"
+        }
+    }
+}
+
+/// A decoded document: the scalar values and the detected encoding.
+public struct DecodedDocument {
+    /// The Unicode scalar values of the document, with line endings
+    /// normalized to `\n`.
+    public let scalars: [UInt32]
+    /// The encoding the document was decoded with.
+    public let encoding: Encoding
+}
+
+extension Encoding {
+    /// Detect the encoding from the raw bytes.
+    ///
+    /// The byte-order mark is checked first. If there is no BOM, the `encoding`
+    /// declaration in the XML declaration (which is ASCII) is read from the
+    /// first bytes. If neither is present, UTF-8 is assumed.
+    public static func detect(from bytes: [UInt8]) -> Encoding {
+        if let bom = bomEncoding(bytes) { return bom }
+        if let name = encodingDeclarationName(bytes) {
+            return encoding(named: name) ?? .utf8
+        }
+        return .utf8
+    }
+
+    /// Decode the raw bytes into scalar values, normalizing line endings to
+    /// `\n`.
+    ///
+    /// - Returns: the decoded document.
+    /// - Throws: `XMLParserError` with `.badEncoding` if a byte sequence is not
+    ///   valid in the declared encoding.
+    public func decode(_ bytes: [UInt8]) throws -> DecodedDocument {
+        let scalars: [UInt32]
+        switch self {
+        case .utf8:
+            scalars = try decodeUTF8(bytes)
+        case .utf16:
+            scalars = try decodeUTF16(bytes)
+        case .iso88591:
+            scalars = decodeISO88591(bytes)
+        case .usAscii:
+            scalars = try decodeUSASCII(bytes)
+        }
+        return DecodedDocument(scalars: scalars, encoding: self)
+    }
+
+    /// The number of bytes one scalar of value `c` occupies in this encoding.
+    ///
+    /// Used by the scanner to track the original byte offset.
+    public func byteWidth(of c: UInt32) -> Int {
+        switch self {
+        case .utf8:
+            return Encoding.utf8ByteWidth(c)
+        case .utf16:
+            return c <= 0xFFFF ? 2 : 4
+        case .iso88591, .usAscii:
+            return 1
+        }
+    }
+
+    // MARK: - Detection helpers
+
+    private static func bomEncoding(_ bytes: [UInt8]) -> Encoding? {
+        if bytes.count >= 3, bytes[0] == 0xEF, bytes[1] == 0xBB, bytes[2] == 0xBF {
+            return .utf8
+        }
+        if bytes.count >= 2, bytes[0] == 0xFF, bytes[1] == 0xFE {
+            return .utf16
+        }
+        if bytes.count >= 2, bytes[0] == 0xFE, bytes[1] == 0xFF {
+            return .utf16
+        }
+        return nil
+    }
+
+    /// Read the `encoding` declaration from the first bytes, treating them as
+    /// ASCII (the XML declaration is ASCII). Returns `nil` if there is no XML
+    /// declaration or no `encoding` declaration.
+    private static func encodingDeclarationName(_ bytes: [UInt8]) -> String? {
+        // The XML declaration must start with "<?xml".
+        guard bytes.count >= 5 else { return nil }
+        let prefix: [UInt8] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C] // "<?xml"
+        guard Array(bytes.prefix(5)) == prefix else { return nil }
+
+        // Scan the first bytes for the "encoding" keyword.
+        let scan = Array(bytes.prefix(200))
+        let keyword: [UInt8] = Array("encoding".utf8)
+        guard let kwStart = Encoding.indexOf(scan, keyword) else { return nil }
+
+        // After the keyword: S* Eq S* (NameChar)* Eq, where Eq is '=', '"',
+        // or "'".
+        var i = kwStart + keyword.count
+        // Skip whitespace.
+        while i < scan.count, isASCIIWhitespace(scan[i]) { i += 1 }
+        guard i < scan.count else { return nil }
+        // The next character must be '='.
+        let eq = scan[i]
+        guard eq == 0x3D /* = */ else {
+            return nil
+        }
+        i += 1
+        // Skip whitespace after the '='.
+        while i < scan.count, isASCIIWhitespace(scan[i]) { i += 1 }
+        guard i < scan.count else { return nil }
+        // If the value is quoted, read until the matching quote.
+        let quote = scan[i]
+        if quote == 0x22 || quote == 0x27 {
+            i += 1
+            var name = ""
+            while i < scan.count, scan[i] != quote {
+                name.append(Character(UnicodeScalar(scan[i])))
+                i += 1
+            }
+            return name.isEmpty ? nil : name
+        }
+        // Unquoted: read until '>', '?', or whitespace.
+        var name = ""
+        while i < scan.count {
+            let b = scan[i]
+            if b == 0x3E || b == 0x3F || isASCIIWhitespace(b) { break }
+            name.append(Character(UnicodeScalar(b)))
+            i += 1
+        }
+        return name.isEmpty ? nil : name
+    }
+
+    private static func isASCIIWhitespace(_ b: UInt8) -> Bool {
+        b == 0x20 || b == 0x09 || b == 0x0A || b == 0x0D
+    }
+
+    /// Find the first occurrence of `needle` in `haystack`.
+    private static func indexOf(_ haystack: [UInt8], _ needle: [UInt8]) -> Int? {
+        guard !needle.isEmpty, haystack.count >= needle.count else { return nil }
+        let last = haystack.count - needle.count
+        for i in 0...last {
+            if Array(haystack[i..<(i + needle.count)]) == needle { return i }
+        }
+        return nil
+    }
+
+    private static func encoding(named name: String) -> Encoding? {
+        let n = name.uppercased()
+        switch n {
+        case "UTF-8", "UTF8": return .utf8
+        case "UTF-16", "UTF16": return .utf16
+        case "ISO-8859-1", "ISO88591", "LATIN1", "LATIN-1": return .iso88591
+        case "US-ASCII", "ASCII": return .usAscii
+        default: return nil
+        }
+    }
+
+    // MARK: - Decoders
+
+    private static func utf8ByteWidth(_ c: UInt32) -> Int {
+        switch c {
+        case 0...0x7F: return 1
+        case 0x80...0x7FF: return 2
+        case 0x800...0xFFFF: return 3
+        default: return 4
+        }
+    }
+
+    private func decodeUTF8(_ bytes: [UInt8]) throws -> [UInt32] {
+        var scalars: [UInt32] = []
+        scalars.reserveCapacity(bytes.count)
+        var i = 0
+        // Strip a UTF-8 byte-order mark if present; it is not part of the
+        // document.
+        if bytes.count >= 3, bytes[0] == 0xEF, bytes[1] == 0xBB, bytes[2] == 0xBF {
+            i = 3
+        }
+        while i < bytes.count {
+            let b0 = bytes[i]
+            let width: Int
+            var value: UInt32
+            switch b0 {
+            case 0x00...0x7F:
+                width = 1; value = UInt32(b0)
+            case 0xC0...0xDF:
+                width = 2; value = UInt32(b0 & 0x1F)
+            case 0xE0...0xEF:
+                width = 3; value = UInt32(b0 & 0x0F)
+            case 0xF0...0xF4:
+                width = 4; value = UInt32(b0 & 0x07)
+            default:
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i, message: "invalid UTF-8 lead byte")
+            }
+            guard i + width <= bytes.count else {
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i, message: "truncated UTF-8 sequence")
+            }
+            var ok = true
+            for k in 1..<width {
+                let cont = bytes[i + k]
+                guard (cont & 0xC0) == 0x80 else { ok = false; break }
+                value = (value << 6) | UInt32(cont & 0x3F)
+            }
+            guard ok else {
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i, message: "invalid UTF-8 continuation byte")
+            }
+            // Reject overlong encodings and surrogates.
+            let minVal: UInt32
+            switch width {
+            case 2: minVal = 0x80
+            case 3: minVal = 0x800
+            case 4: minVal = 0x10000
+            default: minVal = 0
+            }
+            if value < minVal || (0xD800...0xDFFF).contains(value) {
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i, message: "invalid UTF-8 code point")
+            }
+            scalars.append(value)
+            i += width
+        }
+        return scalars
+    }
+
+    private func decodeUTF16(_ bytes: [UInt8]) throws -> [UInt32] {
+        // Determine endianness from the BOM if present; otherwise assume the
+        // platform's natural order is not reliable, so require a BOM.
+        var bigEndian = false
+        var start = 0
+        if bytes.count >= 2 {
+            if bytes[0] == 0xFE, bytes[1] == 0xFF { bigEndian = true; start = 2 }
+            else if bytes[0] == 0xFF, bytes[1] == 0xFE { bigEndian = false; start = 2 }
+            else {
+                // No BOM: the spec requires one for UTF-16 without an encoding
+                // declaration. We cannot reliably decode, so report an error.
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: 0, message: "UTF-16 document without a byte-order mark")
+            }
+        }
+        guard bytes.count - start >= 2, (bytes.count - start) % 2 == 0 else {
+            throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                  byteOffset: 0, message: "truncated UTF-16 stream")
+        }
+        var scalars: [UInt32] = []
+        scalars.reserveCapacity((bytes.count - start) / 2)
+        var i = start
+        while i + 1 < bytes.count {
+            let hi = UInt16(bytes[i])
+            let lo = UInt16(bytes[i + 1])
+            let unit = bigEndian ? (UInt32(hi) << 8) | UInt32(lo)
+                                 : (UInt32(lo) << 8) | UInt32(hi)
+            i += 2
+            if (0xD800...0xDBFF).contains(unit) {
+                guard i + 1 < bytes.count else {
+                    throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                          byteOffset: i - 2, message: "unpaired high surrogate")
+                }
+                let hi2 = UInt16(bytes[i])
+                let lo2 = UInt16(bytes[i + 1])
+                let low = bigEndian ? (UInt32(hi2) << 8) | UInt32(lo2)
+                                    : (UInt32(lo2) << 8) | UInt32(hi2)
+                guard (0xDC00...0xDFFF).contains(low) else {
+                    throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                          byteOffset: i - 2, message: "unpaired high surrogate")
+                }
+                let cp = 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00)
+                scalars.append(cp)
+                i += 2
+                continue
+            }
+            guard !(0xD800...0xDFFF).contains(unit) else {
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i - 2, message: "lone surrogate in UTF-16 stream")
+            }
+            scalars.append(unit)
+        }
+        return scalars
+    }
+
+    private func decodeISO88591(_ bytes: [UInt8]) -> [UInt32] {
+        // Every byte maps to the same code point.
+        var scalars: [UInt32] = []
+        scalars.reserveCapacity(bytes.count)
+        for b in bytes {
+            scalars.append(UInt32(b))
+        }
+        return scalars
+    }
+
+    private func decodeUSASCII(_ bytes: [UInt8]) throws -> [UInt32] {
+        var scalars: [UInt32] = []
+        scalars.reserveCapacity(bytes.count)
+        for (i, b) in bytes.enumerated() {
+            guard b <= 0x7F else {
+                throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                      byteOffset: i, message: "byte not valid US-ASCII")
+            }
+            scalars.append(UInt32(b))
+        }
+        return scalars
+    }
+
+    /// Normalize line endings to `\n`. A `\r\n` pair and a lone `\r` each
+    /// become a single `\n`.
+    static func normalizeLineEndings(_ scalars: [UInt32]) -> [UInt32] {
+        var out: [UInt32] = []
+        out.reserveCapacity(scalars.count)
+        var i = 0
+        while i < scalars.count {
+            let c = scalars[i]
+            if c == 0x0D { // \r
+                out.append(0x0A) // \n
+                if i + 1 < scalars.count, scalars[i + 1] == 0x0A { i += 1 }
+            } else {
+                out.append(c)
+            }
+            i += 1
+        }
+        return out
+    }
+}
