@@ -1,0 +1,175 @@
+// The conformance harness: runs every case in the vendored W3C XML
+// Conformance Test Suite against a parser and checks the results against
+// `Tests/Conformance/expected-failures.txt`.
+//
+// A non-validating processor must:
+//   - parse every `valid` and `invalid` case (validity is not checked), and
+//   - reject every `not-wf` and `error` case.
+//
+// `expected-failures.txt` lists, one per line, the case IDs that are allowed
+// to fail right now, each with a reason. The harness fails the run if:
+//   - a case that is NOT listed fails (a real failure), or
+//   - a case that IS listed passes (the list must be shrunk).
+// So the list can only ever shrink.
+
+import Foundation
+
+/// What a parser reports for one conformance case.
+public enum ConformanceOutcome {
+    /// The document parsed (it is well-formed as far as the parser checked).
+    case parsed
+    /// The parser rejected the document, with a diagnostic message.
+    case rejected(String)
+    /// The parser does not exist yet (M0). Never matches an expectation, so
+    /// every case counts as failing until a real parser is wired in.
+    case notImplemented
+
+    public var isParsed: Bool {
+        if case .parsed = self { return true }
+        return false
+    }
+
+    /// Whether this outcome satisfies `expected`. `parsed` matches only
+    /// `parsed`, `rejected` matches only `rejected`, and `notImplemented`
+    /// matches nothing — a missing parser can never count as passing.
+    public func matches(_ expected: ConformanceOutcome) -> Bool {
+        switch (self, expected) {
+        case (.parsed, .parsed):
+            return true
+        case (.rejected, .rejected):
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+/// A parser the conformance harness can run against the suite.
+public protocol ConformanceParser {
+    /// Parse the case's document, whose path is `root` + "/" +
+    /// `c.relativePath`. The default configuration never fetches external
+    /// entities; cases that need them must be resolved from the suite itself.
+    func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome
+}
+
+/// One case's result from a harness run.
+public struct ConformanceResult {
+    public let id: String
+    public let type: String
+    /// `true` when the parser's outcome matches what the case type requires.
+    public let passed: Bool
+    /// Why the case failed (empty when it passed).
+    public let detail: String
+}
+
+/// Runs the suite and checks the results against the expected-failures list.
+public struct ConformanceHarness {
+    public let catalog: ConformanceCatalog
+    /// Case IDs allowed to fail, mapped to the reason recorded for each.
+    public let expectedFailures: [String: String]
+
+    public init(catalog: ConformanceCatalog,
+                expectedFailures: [String: String] = [:]) {
+        self.catalog = catalog
+        self.expectedFailures = expectedFailures
+    }
+
+    /// The outcome a non-validating processor must produce for a case.
+    /// Returns `nil` for an unknown case type (such cases fail the run).
+    public static func expectedOutcome(for c: ConformanceCase) -> ConformanceOutcome? {
+        switch c.type {
+        case "valid", "invalid":
+            return .parsed
+        case "not-wf", "error":
+            return .rejected("")
+        default:
+            return nil
+        }
+    }
+
+    /// Run every case in the catalog against `parser`.
+    public func run(parser: ConformanceParser) throws -> [ConformanceResult] {
+        let cases = try catalog.load()
+        var results: [ConformanceResult] = []
+        for c in cases {
+            let expected = ConformanceHarness.expectedOutcome(for: c)
+            guard let expected else {
+                results.append(ConformanceResult(
+                    id: c.id, type: c.type, passed: false,
+                    detail: "unknown case type \(c.type)"))
+                continue
+            }
+            do {
+                let actual = try parser.parse(c, root: catalog.root)
+                let ok = actual.matches(expected)
+                results.append(ConformanceResult(
+                    id: c.id, type: c.type, passed: ok,
+                    detail: ok ? "" : outcomeMismatch(expected: expected, actual: actual)))
+            } catch {
+                results.append(ConformanceResult(
+                    id: c.id, type: c.type, passed: false,
+                    detail: "parser threw: \(error)"))
+            }
+        }
+        return results
+    }
+
+    private func outcomeMismatch(expected: ConformanceOutcome,
+                                  actual: ConformanceOutcome) -> String {
+        switch (expected, actual) {
+        case (.parsed, .rejected(let m)):
+            return "expected to parse, but the parser rejected it: \(m)"
+        case (.rejected, .parsed):
+            return "expected the parser to reject it, but it parsed"
+        case (_, .notImplemented):
+            return "no parser yet"
+        default:
+            return "outcome mismatch"
+        }
+    }
+
+    /// Check the results against the expected-failures list.
+    /// Returns a list of human-readable violations; an empty list means the
+    /// run is consistent with the list.
+    public func check(_ results: [ConformanceResult]) -> [String] {
+        var violations: [String] = []
+        for r in results where !r.passed {
+            if expectedFailures[r.id] == nil {
+                violations.append("\(r.id): failed but is not listed in expected-failures.txt (\(r.detail))")
+            }
+        }
+        let failing = Set(results.filter { !$0.passed }.map { $0.id })
+        for id in expectedFailures.keys where !failing.contains(id) {
+            violations.append("\(id): listed in expected-failures.txt but now passes (remove it)")
+        }
+        return violations
+    }
+
+    /// Pass counts per case type, as "passed/total".
+    public static func counts(_ results: [ConformanceResult]) -> [String: (Int, Int)] {
+        var out: [String: (Int, Int)] = [:]
+        for r in results {
+            let e = out[r.type] ?? (0, 0)
+            out[r.type] = (e.0 + (r.passed ? 1 : 0), e.1 + 1)
+        }
+        return out
+    }
+
+    /// Load `expected-failures.txt`. Lines are `id: reason`; blank lines and
+    /// lines starting with `#` are ignored. A missing file means "no case
+    /// may fail".
+    public static func loadExpectedFailures(path: String) throws -> [String: String] {
+        guard FileManager.default.fileExists(atPath: path) else { return [:] }
+        let raw = try String(contentsOfFile: path, encoding: .utf8)
+        var out: [String: String] = [:]
+        for line in raw.split(whereSeparator: \.isNewline) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.isEmpty || t.hasPrefix("#") { continue }
+            let sep = t.firstIndex(of: ":")
+            let id = sep.map { t[..<$0].trimmingCharacters(in: .whitespaces) } ?? t
+            let reason = sep.map { t[$0...].dropFirst().trimmingCharacters(in: .whitespaces) } ?? ""
+            out[id] = reason
+        }
+        return out
+    }
+}
