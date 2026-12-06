@@ -11,30 +11,6 @@
 import Foundation
 import XML
 
-/// Runs the real pull parser over a conformance case: reads the case file,
-/// decodes it, and drains the event stream to the end. A document that parses
-/// to the end without throwing is `.parsed`; a thrown `XMLParserError` is
-/// `.rejected` with its message.
-struct RealParser: ConformanceParser {
-    func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome {
-        let path = root + "/" + c.relativePath
-        let data: Data
-        do {
-            data = try Data(contentsOf: URL(fileURLWithPath: path))
-        } catch {
-            return .rejected("could not read case file: \(error)")
-        }
-        let bytes = [UInt8](data)
-        do {
-            let parser = try XMLParser(bytes: bytes)
-            while try parser.next() != nil {}
-            return .parsed
-        } catch let e as XMLParserError {
-            return .rejected(e.message)
-        }
-    }
-}
-
 var args = Array(CommandLine.arguments.dropFirst())
 var root = "Tests/Conformance/xmlconf"
 var expectedPath = "Tests/Conformance/expected-failures.txt"

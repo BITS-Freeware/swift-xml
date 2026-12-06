@@ -11,12 +11,11 @@ final class ConformanceHarnessTests: XCTestCase {
         return ConformanceHarness(catalog: catalog, expectedFailures: expected)
     }
 
-    /// The expected-failures list must cover exactly the cases that fail.
-    /// At M0 the parser does not exist, so every case fails and the list
-    /// must contain every case ID.
+    /// The expected-failures list must cover exactly the cases that fail
+    /// when the real parser is run over the suite.
     func testHarnessMatchesExpectedFailures() throws {
         let h = try harness()
-        let results = try h.run(parser: NoParser())
+        let results = try h.run(parser: RealParser())
         let violations = h.check(results)
         XCTAssertTrue(violations.isEmpty,
                       "harness/expected-failures mismatch:\n" + violations.prefix(20).joined(separator: "\n"))

@@ -52,6 +52,31 @@ public protocol ConformanceParser {
     func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome
 }
 
+/// Runs the real pull parser over a conformance case: reads the case file,
+/// decodes it, and drains the event stream to the end. A document that parses
+/// to the end without throwing is `.parsed`; a thrown `XMLParserError` is
+/// `.rejected` with its message.
+public struct RealParser: ConformanceParser {
+    public init() {}
+    public func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome {
+        let path = root + "/" + c.relativePath
+        let data: Data
+        do {
+            data = try Data(contentsOf: URL(fileURLWithPath: path))
+        } catch {
+            return .rejected("could not read case file: \(error)")
+        }
+        let bytes = [UInt8](data)
+        do {
+            let parser = try XMLParser(bytes: bytes)
+            while try parser.next() != nil {}
+            return .parsed
+        } catch let e as XMLParserError {
+            return .rejected(e.message)
+        }
+    }
+}
+
 /// One case's result from a harness run.
 public struct ConformanceResult {
     public let id: String

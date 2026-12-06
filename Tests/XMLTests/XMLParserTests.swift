@@ -217,6 +217,36 @@ struct ParserWellFormednessTests {
     @Test func whitespaceOnlyDocument() {
         #expect(errorCode("   ") == .unexpectedEOF)
     }
+
+    @Test func illegalControlCharInText() {
+        // U+0008 is not a legal XML character (Char production).
+        #expect(errorCode("<a>\u{0008}</a>") == .badChar)
+    }
+
+    @Test func formFeedInTextIsIllegal() {
+        // U+000C (form feed) is not a legal XML character.
+        #expect(errorCode("<a>\u{000C}</a>") == .badChar)
+    }
+
+    @Test func ffffInTextIsIllegal() {
+        // U+FFFF is a non-character, illegal anywhere.
+        #expect(errorCode("<a>\u{FFFF}</a>") == .badChar)
+    }
+
+    @Test func illegalControlCharInAttributeValue() {
+        #expect(errorCode("<a x=\"\u{0008}\"/>") == .badChar)
+    }
+
+    @Test func literalCloseCDATAInText() {
+        // A literal ']]>' sequence is not well-formed in text.
+        #expect(errorCode("<a>x]]>y</a>") == .unexpectedConstruct)
+    }
+
+    @Test func doubleCloseBracketInTextIsFine() {
+        // ']]' without a following '>' is legal text.
+        let ev = try! events("<a>x]]y</a>")
+        #expect(ev.contains(.text("x]]y")))
+    }
 }
 
 @Suite("XMLParser: XML declaration")

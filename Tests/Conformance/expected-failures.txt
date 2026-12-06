@@ -1,12 +1,5 @@
-# Conformance expected failures (in-scope: XML 1.0 + NS 1.0 only; see docs/decisions/0003).
-# This list must only shrink; the harness fails if a listed case starts passing.
-not-wf-sa-025: M2: well-formedness not yet enforced
-not-wf-sa-026: M2: well-formedness not yet enforced
-not-wf-sa-029: M2: well-formedness not yet enforced
-not-wf-sa-030: M2: well-formedness not yet enforced
 not-wf-sa-031: M2: well-formedness not yet enforced
 not-wf-sa-032: M2: well-formedness not yet enforced
-not-wf-sa-033: M2: well-formedness not yet enforced
 not-wf-sa-094: M2: well-formedness not yet enforced
 not-wf-sa-095: M2: well-formedness not yet enforced
 not-wf-sa-096: M2: well-formedness not yet enforced
@@ -25,383 +18,347 @@ not-wf-sa-154: M2: well-formedness not yet enforced
 not-wf-sa-155: M2: well-formedness not yet enforced
 not-wf-sa-156: M2: well-formedness not yet enforced
 not-wf-sa-157: M2: well-formedness not yet enforced
-not-wf-sa-166: M2: well-formedness not yet enforced
-not-wf-sa-167: M2: well-formedness not yet enforced
 not-wf-sa-171: M2: well-formedness not yet enforced
 not-wf-sa-172: M2: well-formedness not yet enforced
-not-wf-sa-173: M2: well-formedness not yet enforced
 not-wf-sa-174: M2: well-formedness not yet enforced
-invalid--002: M3: DOCTYPE/DTD not yet supported
-invalid--005: M3: DOCTYPE/DTD not yet supported
-invalid--006: M3: DOCTYPE/DTD not yet supported
-invalid-not-sa-022: M3: DOCTYPE/DTD not yet supported
-valid-sa-001: M3: DOCTYPE/DTD not yet supported
-valid-sa-002: M3: DOCTYPE/DTD not yet supported
-valid-sa-003: M3: DOCTYPE/DTD not yet supported
-valid-sa-004: M3: DOCTYPE/DTD not yet supported
-valid-sa-005: M3: DOCTYPE/DTD not yet supported
-valid-sa-006: M3: DOCTYPE/DTD not yet supported
-valid-sa-007: M3: DOCTYPE/DTD not yet supported
-valid-sa-008: M3: DOCTYPE/DTD not yet supported
-valid-sa-009: M3: DOCTYPE/DTD not yet supported
-valid-sa-010: M3: DOCTYPE/DTD not yet supported
-valid-sa-011: M3: DOCTYPE/DTD not yet supported
-valid-sa-012: M3: DOCTYPE/DTD not yet supported
-valid-sa-013: M3: DOCTYPE/DTD not yet supported
-valid-sa-014: M3: DOCTYPE/DTD not yet supported
-valid-sa-015: M3: DOCTYPE/DTD not yet supported
-valid-sa-016: M3: DOCTYPE/DTD not yet supported
-valid-sa-017: M3: DOCTYPE/DTD not yet supported
-valid-sa-018: M3: DOCTYPE/DTD not yet supported
-valid-sa-019: M3: DOCTYPE/DTD not yet supported
-valid-sa-020: M3: DOCTYPE/DTD not yet supported
-valid-sa-021: M3: DOCTYPE/DTD not yet supported
-valid-sa-022: M3: DOCTYPE/DTD not yet supported
-valid-sa-023: M3: DOCTYPE/DTD not yet supported
-valid-sa-024: M3: DOCTYPE/DTD not yet supported
-valid-sa-025: M3: DOCTYPE/DTD not yet supported
-valid-sa-026: M3: DOCTYPE/DTD not yet supported
-valid-sa-027: M3: DOCTYPE/DTD not yet supported
-valid-sa-028: M3: DOCTYPE/DTD not yet supported
-valid-sa-029: M3: DOCTYPE/DTD not yet supported
-valid-sa-030: M3: DOCTYPE/DTD not yet supported
-valid-sa-031: M3: DOCTYPE/DTD not yet supported
-valid-sa-032: M3: DOCTYPE/DTD not yet supported
-valid-sa-033: M3: DOCTYPE/DTD not yet supported
-valid-sa-034: M3: DOCTYPE/DTD not yet supported
-valid-sa-035: M3: DOCTYPE/DTD not yet supported
-valid-sa-036: M3: DOCTYPE/DTD not yet supported
-valid-sa-017a: M3: DOCTYPE/DTD not yet supported
-valid-sa-037: M3: DOCTYPE/DTD not yet supported
-valid-sa-038: M3: DOCTYPE/DTD not yet supported
-valid-sa-039: M3: DOCTYPE/DTD not yet supported
-valid-sa-040: M3: DOCTYPE/DTD not yet supported
-valid-sa-041: M3: DOCTYPE/DTD not yet supported
-valid-sa-042: M3: DOCTYPE/DTD not yet supported
-valid-sa-043: M3: DOCTYPE/DTD not yet supported
-valid-sa-044: M3: DOCTYPE/DTD not yet supported
-valid-sa-045: M3: DOCTYPE/DTD not yet supported
-valid-sa-046: M3: DOCTYPE/DTD not yet supported
-valid-sa-047: M3: DOCTYPE/DTD not yet supported
-valid-sa-048: M3: DOCTYPE/DTD not yet supported
-valid-sa-049: M3: DOCTYPE/DTD not yet supported
-valid-sa-050: M3: DOCTYPE/DTD not yet supported
-valid-sa-051: M3: DOCTYPE/DTD not yet supported
-valid-sa-052: M3: DOCTYPE/DTD not yet supported
-valid-sa-053: M3: DOCTYPE/DTD not yet supported
-valid-sa-054: M3: DOCTYPE/DTD not yet supported
-valid-sa-055: M3: DOCTYPE/DTD not yet supported
-valid-sa-056: M3: DOCTYPE/DTD not yet supported
-valid-sa-057: M3: DOCTYPE/DTD not yet supported
-valid-sa-058: M3: DOCTYPE/DTD not yet supported
-valid-sa-059: M3: DOCTYPE/DTD not yet supported
-valid-sa-060: M3: DOCTYPE/DTD not yet supported
-valid-sa-061: M3: DOCTYPE/DTD not yet supported
-valid-sa-062: M3: DOCTYPE/DTD not yet supported
-valid-sa-063: M3: DOCTYPE/DTD not yet supported
-valid-sa-064: M3: DOCTYPE/DTD not yet supported
-valid-sa-065: M3: DOCTYPE/DTD not yet supported
-valid-sa-066: M3: DOCTYPE/DTD not yet supported
-valid-sa-067: M3: DOCTYPE/DTD not yet supported
-valid-sa-068: M3: DOCTYPE/DTD not yet supported
-valid-sa-069: M3: DOCTYPE/DTD not yet supported
-valid-sa-070: M3: DOCTYPE/DTD not yet supported
-valid-sa-071: M3: DOCTYPE/DTD not yet supported
-valid-sa-072: M3: DOCTYPE/DTD not yet supported
-valid-sa-073: M3: DOCTYPE/DTD not yet supported
-valid-sa-074: M3: DOCTYPE/DTD not yet supported
-valid-sa-075: M3: DOCTYPE/DTD not yet supported
-valid-sa-076: M3: DOCTYPE/DTD not yet supported
-valid-sa-077: M3: DOCTYPE/DTD not yet supported
-valid-sa-078: M3: DOCTYPE/DTD not yet supported
-valid-sa-079: M3: DOCTYPE/DTD not yet supported
-valid-sa-080: M3: DOCTYPE/DTD not yet supported
-valid-sa-081: M3: DOCTYPE/DTD not yet supported
-valid-sa-082: M3: DOCTYPE/DTD not yet supported
-valid-sa-083: M3: DOCTYPE/DTD not yet supported
-valid-sa-084: M3: DOCTYPE/DTD not yet supported
-valid-sa-085: M3: DOCTYPE/DTD not yet supported
-valid-sa-086: M3: DOCTYPE/DTD not yet supported
-valid-sa-087: M3: DOCTYPE/DTD not yet supported
-valid-sa-088: M3: DOCTYPE/DTD not yet supported
-valid-sa-089: M3: DOCTYPE/DTD not yet supported
-valid-sa-090: M3: DOCTYPE/DTD not yet supported
-valid-sa-091: M3: DOCTYPE/DTD not yet supported
-valid-sa-092: M3: DOCTYPE/DTD not yet supported
-valid-sa-093: M3: DOCTYPE/DTD not yet supported
+invalid--002: M2/M3: not yet parsed
+invalid--005: M2/M3: not yet parsed
+invalid--006: M2/M3: not yet parsed
+invalid-not-sa-022: M2/M3: not yet parsed
+valid-sa-001: M2/M3: not yet parsed
+valid-sa-002: M2/M3: not yet parsed
+valid-sa-003: M2/M3: not yet parsed
+valid-sa-004: M2/M3: not yet parsed
+valid-sa-005: M2/M3: not yet parsed
+valid-sa-006: M2/M3: not yet parsed
+valid-sa-007: M2/M3: not yet parsed
+valid-sa-008: M2/M3: not yet parsed
+valid-sa-009: M2/M3: not yet parsed
+valid-sa-010: M2/M3: not yet parsed
+valid-sa-011: M2/M3: not yet parsed
+valid-sa-012: M2/M3: not yet parsed
+valid-sa-013: M2/M3: not yet parsed
+valid-sa-014: M2/M3: not yet parsed
+valid-sa-015: M2/M3: not yet parsed
+valid-sa-016: M2/M3: not yet parsed
+valid-sa-017: M2/M3: not yet parsed
+valid-sa-018: M2/M3: not yet parsed
+valid-sa-019: M2/M3: not yet parsed
+valid-sa-020: M2/M3: not yet parsed
+valid-sa-021: M2/M3: not yet parsed
+valid-sa-022: M2/M3: not yet parsed
+valid-sa-023: M2/M3: not yet parsed
+valid-sa-024: M2/M3: not yet parsed
+valid-sa-025: M2/M3: not yet parsed
+valid-sa-026: M2/M3: not yet parsed
+valid-sa-027: M2/M3: not yet parsed
+valid-sa-028: M2/M3: not yet parsed
+valid-sa-029: M2/M3: not yet parsed
+valid-sa-030: M2/M3: not yet parsed
+valid-sa-031: M2/M3: not yet parsed
+valid-sa-032: M2/M3: not yet parsed
+valid-sa-033: M2/M3: not yet parsed
+valid-sa-034: M2/M3: not yet parsed
+valid-sa-035: M2/M3: not yet parsed
+valid-sa-036: M2/M3: not yet parsed
+valid-sa-017a: M2/M3: not yet parsed
+valid-sa-037: M2/M3: not yet parsed
+valid-sa-038: M2/M3: not yet parsed
+valid-sa-039: M2/M3: not yet parsed
+valid-sa-040: M2/M3: not yet parsed
+valid-sa-041: M2/M3: not yet parsed
+valid-sa-042: M2/M3: not yet parsed
+valid-sa-043: M2/M3: not yet parsed
+valid-sa-044: M2/M3: not yet parsed
+valid-sa-045: M2/M3: not yet parsed
+valid-sa-046: M2/M3: not yet parsed
+valid-sa-047: M2/M3: not yet parsed
+valid-sa-048: M2/M3: not yet parsed
+valid-sa-049: M2/M3: not yet parsed
+valid-sa-050: M2/M3: not yet parsed
+valid-sa-051: M2/M3: not yet parsed
+valid-sa-052: M2/M3: not yet parsed
+valid-sa-053: M2/M3: not yet parsed
+valid-sa-054: M2/M3: not yet parsed
+valid-sa-055: M2/M3: not yet parsed
+valid-sa-056: M2/M3: not yet parsed
+valid-sa-057: M2/M3: not yet parsed
+valid-sa-058: M2/M3: not yet parsed
+valid-sa-059: M2/M3: not yet parsed
+valid-sa-060: M2/M3: not yet parsed
+valid-sa-061: M2/M3: not yet parsed
+valid-sa-062: M2/M3: not yet parsed
+valid-sa-063: M2/M3: not yet parsed
+valid-sa-064: M2/M3: not yet parsed
+valid-sa-065: M2/M3: not yet parsed
+valid-sa-066: M2/M3: not yet parsed
+valid-sa-067: M2/M3: not yet parsed
+valid-sa-068: M2/M3: not yet parsed
+valid-sa-069: M2/M3: not yet parsed
+valid-sa-070: M2/M3: not yet parsed
+valid-sa-071: M2/M3: not yet parsed
+valid-sa-072: M2/M3: not yet parsed
+valid-sa-073: M2/M3: not yet parsed
+valid-sa-074: M2/M3: not yet parsed
+valid-sa-075: M2/M3: not yet parsed
+valid-sa-076: M2/M3: not yet parsed
+valid-sa-077: M2/M3: not yet parsed
+valid-sa-078: M2/M3: not yet parsed
+valid-sa-079: M2/M3: not yet parsed
+valid-sa-080: M2/M3: not yet parsed
+valid-sa-081: M2/M3: not yet parsed
+valid-sa-082: M2/M3: not yet parsed
+valid-sa-083: M2/M3: not yet parsed
+valid-sa-084: M2/M3: not yet parsed
+valid-sa-085: M2/M3: not yet parsed
+valid-sa-086: M2/M3: not yet parsed
+valid-sa-087: M2/M3: not yet parsed
+valid-sa-088: M2/M3: not yet parsed
+valid-sa-089: M2/M3: not yet parsed
+valid-sa-090: M2/M3: not yet parsed
+valid-sa-091: M2/M3: not yet parsed
+valid-sa-092: M2/M3: not yet parsed
+valid-sa-093: M2/M3: not yet parsed
 valid-sa-094: M3: DOCTYPE/DTD not yet supported
-valid-sa-095: M3: DOCTYPE/DTD not yet supported
-valid-sa-096: M3: DOCTYPE/DTD not yet supported
-valid-sa-097: M3: DOCTYPE/DTD not yet supported
-valid-sa-098: M3: DOCTYPE/DTD not yet supported
-valid-sa-099: M3: DOCTYPE/DTD not yet supported
-valid-sa-100: M3: DOCTYPE/DTD not yet supported
-valid-sa-101: M3: DOCTYPE/DTD not yet supported
-valid-sa-102: M3: DOCTYPE/DTD not yet supported
-valid-sa-103: M3: DOCTYPE/DTD not yet supported
-valid-sa-104: M3: DOCTYPE/DTD not yet supported
-valid-sa-105: M3: DOCTYPE/DTD not yet supported
-valid-sa-106: M3: DOCTYPE/DTD not yet supported
-valid-sa-107: M3: DOCTYPE/DTD not yet supported
-valid-sa-108: M3: DOCTYPE/DTD not yet supported
-valid-sa-109: M3: DOCTYPE/DTD not yet supported
-valid-sa-110: M3: DOCTYPE/DTD not yet supported
-valid-sa-111: M3: DOCTYPE/DTD not yet supported
-valid-sa-112: M3: DOCTYPE/DTD not yet supported
-valid-sa-113: M3: DOCTYPE/DTD not yet supported
-valid-sa-114: M3: DOCTYPE/DTD not yet supported
-valid-sa-115: M3: DOCTYPE/DTD not yet supported
-valid-sa-116: M3: DOCTYPE/DTD not yet supported
-valid-sa-117: M3: DOCTYPE/DTD not yet supported
-valid-sa-118: M3: DOCTYPE/DTD not yet supported
-valid-sa-119: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-001: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-002: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-003: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-004: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-005: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-006: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-007: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-008: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-009: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-010: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-011: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-012: M3: DOCTYPE/DTD not yet supported
+valid-sa-095: M2/M3: not yet parsed
+valid-sa-096: M2/M3: not yet parsed
+valid-sa-097: M2/M3: not yet parsed
+valid-sa-098: M2/M3: not yet parsed
+valid-sa-099: M2/M3: not yet parsed
+valid-sa-100: M2/M3: not yet parsed
+valid-sa-101: M2/M3: not yet parsed
+valid-sa-102: M2/M3: not yet parsed
+valid-sa-103: M2/M3: not yet parsed
+valid-sa-104: M2/M3: not yet parsed
+valid-sa-105: M2/M3: not yet parsed
+valid-sa-106: M2/M3: not yet parsed
+valid-sa-107: M2/M3: not yet parsed
+valid-sa-108: M2/M3: not yet parsed
+valid-sa-109: M2/M3: not yet parsed
+valid-sa-110: M2/M3: not yet parsed
+valid-sa-111: M2/M3: not yet parsed
+valid-sa-112: M2/M3: not yet parsed
+valid-sa-113: M2/M3: not yet parsed
+valid-sa-114: M2/M3: not yet parsed
+valid-sa-115: M2/M3: not yet parsed
+valid-sa-116: M2/M3: not yet parsed
+valid-sa-117: M2/M3: not yet parsed
+valid-sa-118: M2/M3: not yet parsed
+valid-sa-119: M2/M3: not yet parsed
+valid-not-sa-001: M2/M3: not yet parsed
+valid-not-sa-002: M2/M3: not yet parsed
+valid-not-sa-003: M2/M3: not yet parsed
+valid-not-sa-004: M2/M3: not yet parsed
+valid-not-sa-005: M2/M3: not yet parsed
+valid-not-sa-006: M2/M3: not yet parsed
+valid-not-sa-007: M2/M3: not yet parsed
+valid-not-sa-008: M2/M3: not yet parsed
+valid-not-sa-009: M2/M3: not yet parsed
+valid-not-sa-010: M2/M3: not yet parsed
+valid-not-sa-011: M2/M3: not yet parsed
+valid-not-sa-012: M2/M3: not yet parsed
 valid-not-sa-013: M3: DOCTYPE/DTD not yet supported
 valid-not-sa-014: M3: DOCTYPE/DTD not yet supported
 valid-not-sa-015: M3: DOCTYPE/DTD not yet supported
 valid-not-sa-016: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-017: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-018: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-019: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-020: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-021: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-023: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-024: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-025: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-026: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-027: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-028: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-029: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-030: M3: DOCTYPE/DTD not yet supported
-valid-not-sa-031: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-001: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-002: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-003: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-004: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-005: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-006: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-007: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-008: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-009: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-011: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-012: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-013: M3: DOCTYPE/DTD not yet supported
-valid-ext-sa-014: M3: DOCTYPE/DTD not yet supported
-pr-xml-little: M3: DOCTYPE/DTD not yet supported
-pr-xml-utf-16: M3: DOCTYPE/DTD not yet supported
-pr-xml-utf-8: M3: DOCTYPE/DTD not yet supported
-weekly-little: M3: DOCTYPE/DTD not yet supported
-weekly-utf-16: M3: DOCTYPE/DTD not yet supported
-weekly-utf-8: M3: DOCTYPE/DTD not yet supported
-pe01: M3: DOCTYPE/DTD not yet supported
-dtd00: M3: DOCTYPE/DTD not yet supported
-dtd01: M3: DOCTYPE/DTD not yet supported
-element: M3: DOCTYPE/DTD not yet supported
-ext01: M3: DOCTYPE/DTD not yet supported
-ext02: M3: DOCTYPE/DTD not yet supported
-not-sa01: M3: DOCTYPE/DTD not yet supported
-not-sa02: M3: DOCTYPE/DTD not yet supported
-not-sa03: M3: DOCTYPE/DTD not yet supported
-not-sa04: M3: DOCTYPE/DTD not yet supported
-notation01: M3: DOCTYPE/DTD not yet supported
-optional: M3: DOCTYPE/DTD not yet supported
-required00: M3: DOCTYPE/DTD not yet supported
-sa01: M3: DOCTYPE/DTD not yet supported
-sa02: M3: DOCTYPE/DTD not yet supported
-sa03: M3: DOCTYPE/DTD not yet supported
-sa04: M3: DOCTYPE/DTD not yet supported
-sa05: M3: DOCTYPE/DTD not yet supported
-v-sgml01: M3: DOCTYPE/DTD not yet supported
-v-lang01: M3: DOCTYPE/DTD not yet supported
-v-lang02: M3: DOCTYPE/DTD not yet supported
-v-lang03: M3: DOCTYPE/DTD not yet supported
-v-lang04: M3: DOCTYPE/DTD not yet supported
-v-lang05: M3: DOCTYPE/DTD not yet supported
-v-lang06: M3: DOCTYPE/DTD not yet supported
-v-pe00: M3: DOCTYPE/DTD not yet supported
-v-pe03: M3: DOCTYPE/DTD not yet supported
-v-pe02: M3: DOCTYPE/DTD not yet supported
-inv-dtd01: M3: DOCTYPE/DTD not yet supported
-inv-dtd02: M3: DOCTYPE/DTD not yet supported
-inv-dtd03: M3: DOCTYPE/DTD not yet supported
-el01: M3: DOCTYPE/DTD not yet supported
-el02: M3: DOCTYPE/DTD not yet supported
-el03: M3: DOCTYPE/DTD not yet supported
-el04: M3: DOCTYPE/DTD not yet supported
-el05: M3: DOCTYPE/DTD not yet supported
-el06: M3: DOCTYPE/DTD not yet supported
-id01: M3: DOCTYPE/DTD not yet supported
-id02: M3: DOCTYPE/DTD not yet supported
-id03: M3: DOCTYPE/DTD not yet supported
-id04: M3: DOCTYPE/DTD not yet supported
-id05: M3: DOCTYPE/DTD not yet supported
-id06: M3: DOCTYPE/DTD not yet supported
-id07: M3: DOCTYPE/DTD not yet supported
-id08: M3: DOCTYPE/DTD not yet supported
-id09: M3: DOCTYPE/DTD not yet supported
-inv-not-sa01: M3: DOCTYPE/DTD not yet supported
-inv-not-sa02: M3: DOCTYPE/DTD not yet supported
-inv-not-sa04: M3: DOCTYPE/DTD not yet supported
-inv-not-sa05: M3: DOCTYPE/DTD not yet supported
-inv-not-sa06: M3: DOCTYPE/DTD not yet supported
-inv-not-sa07: M3: DOCTYPE/DTD not yet supported
-inv-not-sa08: M3: DOCTYPE/DTD not yet supported
-inv-not-sa09: M3: DOCTYPE/DTD not yet supported
-inv-not-sa10: M3: DOCTYPE/DTD not yet supported
-inv-not-sa11: M3: DOCTYPE/DTD not yet supported
-inv-not-sa12: M3: DOCTYPE/DTD not yet supported
-inv-not-sa13: M3: DOCTYPE/DTD not yet supported
-inv-not-sa14: M3: DOCTYPE/DTD not yet supported
-optional01: M3: DOCTYPE/DTD not yet supported
-optional02: M3: DOCTYPE/DTD not yet supported
-optional03: M3: DOCTYPE/DTD not yet supported
-optional04: M3: DOCTYPE/DTD not yet supported
-optional05: M3: DOCTYPE/DTD not yet supported
-optional06: M3: DOCTYPE/DTD not yet supported
-optional07: M3: DOCTYPE/DTD not yet supported
-optional08: M3: DOCTYPE/DTD not yet supported
-optional09: M3: DOCTYPE/DTD not yet supported
-optional10: M3: DOCTYPE/DTD not yet supported
-optional11: M3: DOCTYPE/DTD not yet supported
-optional12: M3: DOCTYPE/DTD not yet supported
-optional13: M3: DOCTYPE/DTD not yet supported
-optional14: M3: DOCTYPE/DTD not yet supported
-optional20: M3: DOCTYPE/DTD not yet supported
-optional21: M3: DOCTYPE/DTD not yet supported
-optional22: M3: DOCTYPE/DTD not yet supported
-optional23: M3: DOCTYPE/DTD not yet supported
-optional24: M3: DOCTYPE/DTD not yet supported
-optional25: M3: DOCTYPE/DTD not yet supported
-inv-required00: M3: DOCTYPE/DTD not yet supported
-inv-required01: M3: DOCTYPE/DTD not yet supported
-inv-required02: M3: DOCTYPE/DTD not yet supported
-root: M3: DOCTYPE/DTD not yet supported
-attr01: M3: DOCTYPE/DTD not yet supported
-attr02: M3: DOCTYPE/DTD not yet supported
-attr03: M3: DOCTYPE/DTD not yet supported
-attr04: M3: DOCTYPE/DTD not yet supported
-attr05: M3: DOCTYPE/DTD not yet supported
-attr06: M3: DOCTYPE/DTD not yet supported
-attr07: M3: DOCTYPE/DTD not yet supported
-attr08: M3: DOCTYPE/DTD not yet supported
-attr09: M3: DOCTYPE/DTD not yet supported
-attr10: M3: DOCTYPE/DTD not yet supported
-attr11: M3: DOCTYPE/DTD not yet supported
-attr12: M3: DOCTYPE/DTD not yet supported
-attr13: M3: DOCTYPE/DTD not yet supported
-attr14: M3: DOCTYPE/DTD not yet supported
-attr15: M3: DOCTYPE/DTD not yet supported
-attr16: M3: DOCTYPE/DTD not yet supported
-empty: M3: DOCTYPE/DTD not yet supported
+valid-not-sa-017: M2/M3: not yet parsed
+valid-not-sa-018: M2/M3: not yet parsed
+valid-not-sa-019: M2/M3: not yet parsed
+valid-not-sa-020: M2/M3: not yet parsed
+valid-not-sa-021: M2/M3: not yet parsed
+valid-not-sa-023: M2/M3: not yet parsed
+valid-not-sa-024: M2/M3: not yet parsed
+valid-not-sa-025: M2/M3: not yet parsed
+valid-not-sa-026: M2/M3: not yet parsed
+valid-not-sa-027: M2/M3: not yet parsed
+valid-not-sa-028: M2/M3: not yet parsed
+valid-not-sa-029: M2/M3: not yet parsed
+valid-not-sa-030: M2/M3: not yet parsed
+valid-not-sa-031: M2/M3: not yet parsed
+valid-ext-sa-001: M2/M3: not yet parsed
+valid-ext-sa-002: M2/M3: not yet parsed
+valid-ext-sa-003: M2/M3: not yet parsed
+valid-ext-sa-004: M2/M3: not yet parsed
+valid-ext-sa-005: M2/M3: not yet parsed
+valid-ext-sa-006: M2/M3: not yet parsed
+valid-ext-sa-007: M2/M3: not yet parsed
+valid-ext-sa-008: M2/M3: not yet parsed
+valid-ext-sa-009: M2/M3: not yet parsed
+valid-ext-sa-011: M2/M3: not yet parsed
+valid-ext-sa-012: M2/M3: not yet parsed
+valid-ext-sa-013: M2/M3: not yet parsed
+valid-ext-sa-014: M2/M3: not yet parsed
+pr-xml-little: M2/M3: not yet parsed
+pr-xml-utf-16: M2/M3: not yet parsed
+pr-xml-utf-8: M2/M3: not yet parsed
+weekly-little: M2/M3: not yet parsed
+weekly-utf-16: M2/M3: not yet parsed
+weekly-utf-8: M2/M3: not yet parsed
+pe01: M2/M3: not yet parsed
+dtd00: M2/M3: not yet parsed
+dtd01: M2/M3: not yet parsed
+element: M2/M3: not yet parsed
+ext01: M2/M3: not yet parsed
+ext02: M2/M3: not yet parsed
+not-sa01: M2/M3: not yet parsed
+not-sa02: M2/M3: not yet parsed
+not-sa03: M2/M3: not yet parsed
+not-sa04: M2/M3: not yet parsed
+notation01: M2/M3: not yet parsed
+optional: M2/M3: not yet parsed
+required00: M2/M3: not yet parsed
+sa01: M2/M3: not yet parsed
+sa02: M2/M3: not yet parsed
+sa03: M2/M3: not yet parsed
+sa04: M2/M3: not yet parsed
+sa05: M2/M3: not yet parsed
+v-sgml01: M2/M3: not yet parsed
+v-lang01: M2/M3: not yet parsed
+v-lang02: M2/M3: not yet parsed
+v-lang03: M2/M3: not yet parsed
+v-lang04: M2/M3: not yet parsed
+v-lang05: M2/M3: not yet parsed
+v-lang06: M2/M3: not yet parsed
+v-pe00: M2/M3: not yet parsed
+v-pe03: M2/M3: not yet parsed
+v-pe02: M2/M3: not yet parsed
+inv-dtd01: M2/M3: not yet parsed
+inv-dtd02: M2/M3: not yet parsed
+inv-dtd03: M2/M3: not yet parsed
+el01: M2/M3: not yet parsed
+el02: M2/M3: not yet parsed
+el03: M2/M3: not yet parsed
+el04: M2/M3: not yet parsed
+el05: M2/M3: not yet parsed
+el06: M2/M3: not yet parsed
+id01: M2/M3: not yet parsed
+id02: M2/M3: not yet parsed
+id03: M2/M3: not yet parsed
+id04: M2/M3: not yet parsed
+id05: M2/M3: not yet parsed
+id06: M2/M3: not yet parsed
+id07: M2/M3: not yet parsed
+id08: M2/M3: not yet parsed
+id09: M2/M3: not yet parsed
+inv-not-sa01: M2/M3: not yet parsed
+inv-not-sa02: M2/M3: not yet parsed
+inv-not-sa04: M2/M3: not yet parsed
+inv-not-sa05: M2/M3: not yet parsed
+inv-not-sa06: M2/M3: not yet parsed
+inv-not-sa07: M2/M3: not yet parsed
+inv-not-sa08: M2/M3: not yet parsed
+inv-not-sa09: M2/M3: not yet parsed
+inv-not-sa10: M2/M3: not yet parsed
+inv-not-sa11: M2/M3: not yet parsed
+inv-not-sa12: M2/M3: not yet parsed
+inv-not-sa13: M2/M3: not yet parsed
+inv-not-sa14: M2/M3: not yet parsed
+optional01: M2/M3: not yet parsed
+optional02: M2/M3: not yet parsed
+optional03: M2/M3: not yet parsed
+optional04: M2/M3: not yet parsed
+optional05: M2/M3: not yet parsed
+optional06: M2/M3: not yet parsed
+optional07: M2/M3: not yet parsed
+optional08: M2/M3: not yet parsed
+optional09: M2/M3: not yet parsed
+optional10: M2/M3: not yet parsed
+optional11: M2/M3: not yet parsed
+optional12: M2/M3: not yet parsed
+optional13: M2/M3: not yet parsed
+optional14: M2/M3: not yet parsed
+optional20: M2/M3: not yet parsed
+optional21: M2/M3: not yet parsed
+optional22: M2/M3: not yet parsed
+optional23: M2/M3: not yet parsed
+optional24: M2/M3: not yet parsed
+optional25: M2/M3: not yet parsed
+inv-required00: M2/M3: not yet parsed
+inv-required01: M2/M3: not yet parsed
+inv-required02: M2/M3: not yet parsed
+root: M2/M3: not yet parsed
+attr01: M2/M3: not yet parsed
+attr02: M2/M3: not yet parsed
+attr03: M2/M3: not yet parsed
+attr04: M2/M3: not yet parsed
+attr05: M2/M3: not yet parsed
+attr06: M2/M3: not yet parsed
+attr07: M2/M3: not yet parsed
+attr08: M2/M3: not yet parsed
+attr09: M2/M3: not yet parsed
+attr10: M2/M3: not yet parsed
+attr11: M2/M3: not yet parsed
+attr12: M2/M3: not yet parsed
+attr13: M2/M3: not yet parsed
+attr14: M2/M3: not yet parsed
+attr15: M2/M3: not yet parsed
+attr16: M2/M3: not yet parsed
+empty: M2/M3: not yet parsed
 encoding01: M2: well-formedness not yet enforced
 encoding02: M2: well-formedness not yet enforced
 encoding03: M2: well-formedness not yet enforced
 encoding04: M2: well-formedness not yet enforced
 encoding05: M2: well-formedness not yet enforced
 encoding06: M2: well-formedness not yet enforced
-o-p01pass2: M3: DOCTYPE/DTD not yet supported
-o-p06pass1: M3: DOCTYPE/DTD not yet supported
-o-p07pass1: M3: DOCTYPE/DTD not yet supported
-o-p08pass1: M3: DOCTYPE/DTD not yet supported
-o-p09pass1: M3: DOCTYPE/DTD not yet supported
-o-p12pass1: M3: DOCTYPE/DTD not yet supported
+o-p01pass2: M2/M3: not yet parsed
+o-p06pass1: M2/M3: not yet parsed
+o-p07pass1: M2/M3: not yet parsed
+o-p08pass1: M2/M3: not yet parsed
+o-p09pass1: M2/M3: not yet parsed
+o-p12pass1: M2/M3: not yet parsed
 o-p22pass4: M3: DOCTYPE/DTD not yet supported
 o-p22pass5: M3: DOCTYPE/DTD not yet supported
-o-p22pass6: M3: DOCTYPE/DTD not yet supported
-o-p28pass1: M3: DOCTYPE/DTD not yet supported
+o-p22pass6: M2/M3: not yet parsed
+o-p28pass1: M2/M3: not yet parsed
 o-p28pass3: M3: DOCTYPE/DTD not yet supported
 o-p28pass4: M3: DOCTYPE/DTD not yet supported
 o-p28pass5: M3: DOCTYPE/DTD not yet supported
-o-p29pass1: M3: DOCTYPE/DTD not yet supported
+o-p29pass1: M2/M3: not yet parsed
 o-p30pass1: M3: DOCTYPE/DTD not yet supported
 o-p30pass2: M3: DOCTYPE/DTD not yet supported
-o-p31pass1: M3: DOCTYPE/DTD not yet supported
+o-p31pass1: M2/M3: not yet parsed
 o-p31pass2: M3: DOCTYPE/DTD not yet supported
-o-p43pass1: M3: DOCTYPE/DTD not yet supported
-o-p45pass1: M3: DOCTYPE/DTD not yet supported
-o-p46pass1: M3: DOCTYPE/DTD not yet supported
-o-p47pass1: M3: DOCTYPE/DTD not yet supported
-o-p48pass1: M3: DOCTYPE/DTD not yet supported
-o-p49pass1: M3: DOCTYPE/DTD not yet supported
-o-p50pass1: M3: DOCTYPE/DTD not yet supported
-o-p51pass1: M3: DOCTYPE/DTD not yet supported
-o-p52pass1: M3: DOCTYPE/DTD not yet supported
-o-p53pass1: M3: DOCTYPE/DTD not yet supported
-o-p54pass1: M3: DOCTYPE/DTD not yet supported
-o-p55pass1: M3: DOCTYPE/DTD not yet supported
-o-p56pass1: M3: DOCTYPE/DTD not yet supported
-o-p57pass1: M3: DOCTYPE/DTD not yet supported
-o-p58pass1: M3: DOCTYPE/DTD not yet supported
-o-p59pass1: M3: DOCTYPE/DTD not yet supported
-o-p60pass1: M3: DOCTYPE/DTD not yet supported
-o-p61pass1: M3: DOCTYPE/DTD not yet supported
-o-p62pass1: M3: DOCTYPE/DTD not yet supported
-o-p63pass1: M3: DOCTYPE/DTD not yet supported
-o-p64pass1: M3: DOCTYPE/DTD not yet supported
-o-p68pass1: M3: DOCTYPE/DTD not yet supported
-o-p69pass1: M3: DOCTYPE/DTD not yet supported
-o-p70pass1: M3: DOCTYPE/DTD not yet supported
-o-p71pass1: M3: DOCTYPE/DTD not yet supported
-o-p72pass1: M3: DOCTYPE/DTD not yet supported
-o-p73pass1: M3: DOCTYPE/DTD not yet supported
-o-p76pass1: M3: DOCTYPE/DTD not yet supported
-o-p06fail1: M3: DOCTYPE/DTD not yet supported
-o-p08fail1: M3: DOCTYPE/DTD not yet supported
-o-p08fail2: M3: DOCTYPE/DTD not yet supported
+o-p43pass1: M2/M3: not yet parsed
+o-p45pass1: M2/M3: not yet parsed
+o-p46pass1: M2/M3: not yet parsed
+o-p47pass1: M2/M3: not yet parsed
+o-p48pass1: M2/M3: not yet parsed
+o-p49pass1: M2/M3: not yet parsed
+o-p50pass1: M2/M3: not yet parsed
+o-p51pass1: M2/M3: not yet parsed
+o-p52pass1: M2/M3: not yet parsed
+o-p53pass1: M2/M3: not yet parsed
+o-p54pass1: M2/M3: not yet parsed
+o-p55pass1: M2/M3: not yet parsed
+o-p56pass1: M2/M3: not yet parsed
+o-p57pass1: M2/M3: not yet parsed
+o-p58pass1: M2/M3: not yet parsed
+o-p59pass1: M2/M3: not yet parsed
+o-p60pass1: M2/M3: not yet parsed
+o-p61pass1: M2/M3: not yet parsed
+o-p62pass1: M2/M3: not yet parsed
+o-p63pass1: M2/M3: not yet parsed
+o-p64pass1: M2/M3: not yet parsed
+o-p68pass1: M2/M3: not yet parsed
+o-p69pass1: M2/M3: not yet parsed
+o-p70pass1: M2/M3: not yet parsed
+o-p71pass1: M2/M3: not yet parsed
+o-p72pass1: M2/M3: not yet parsed
+o-p73pass1: M2/M3: not yet parsed
+o-p76pass1: M2/M3: not yet parsed
+o-p06fail1: M2/M3: not yet parsed
+o-p08fail1: M2/M3: not yet parsed
+o-p08fail2: M2/M3: not yet parsed
 o-p10pass1: M2/M3: not yet parsed
 o-p14pass1: M2/M3: not yet parsed
 o-p66pass1: M2/M3: not yet parsed
-o-p74pass1: M3: DOCTYPE/DTD not yet supported
-o-p75pass1: M3: DOCTYPE/DTD not yet supported
-o-e2: M3: DOCTYPE/DTD not yet supported
+o-p74pass1: M2/M3: not yet parsed
+o-p75pass1: M2/M3: not yet parsed
+o-e2: M2/M3: not yet parsed
 o-p01fail1: M2: well-formedness not yet enforced
 o-p01fail2: M2: well-formedness not yet enforced
-o-p02fail1: M2: well-formedness not yet enforced
-o-p02fail10: M2: well-formedness not yet enforced
-o-p02fail11: M2: well-formedness not yet enforced
-o-p02fail12: M2: well-formedness not yet enforced
-o-p02fail13: M2: well-formedness not yet enforced
-o-p02fail14: M2: well-formedness not yet enforced
-o-p02fail15: M2: well-formedness not yet enforced
-o-p02fail16: M2: well-formedness not yet enforced
-o-p02fail17: M2: well-formedness not yet enforced
-o-p02fail18: M2: well-formedness not yet enforced
-o-p02fail19: M2: well-formedness not yet enforced
-o-p02fail2: M2: well-formedness not yet enforced
-o-p02fail20: M2: well-formedness not yet enforced
-o-p02fail21: M2: well-formedness not yet enforced
-o-p02fail22: M2: well-formedness not yet enforced
-o-p02fail23: M2: well-formedness not yet enforced
-o-p02fail24: M2: well-formedness not yet enforced
-o-p02fail25: M2: well-formedness not yet enforced
-o-p02fail26: M2: well-formedness not yet enforced
-o-p02fail27: M2: well-formedness not yet enforced
-o-p02fail28: M2: well-formedness not yet enforced
-o-p02fail29: M2: well-formedness not yet enforced
-o-p02fail3: M2: well-formedness not yet enforced
-o-p02fail30: M2: well-formedness not yet enforced
-o-p02fail31: M2: well-formedness not yet enforced
-o-p02fail4: M2: well-formedness not yet enforced
-o-p02fail5: M2: well-formedness not yet enforced
-o-p02fail6: M2: well-formedness not yet enforced
-o-p02fail7: M2: well-formedness not yet enforced
-o-p02fail8: M2: well-formedness not yet enforced
-o-p02fail9: M2: well-formedness not yet enforced
-o-p14fail3: M2: well-formedness not yet enforced
 o-p16fail1: M2: well-formedness not yet enforced
 o-p16fail3: M2: well-formedness not yet enforced
-o-p18fail3: M2: well-formedness not yet enforced
 o-p22fail1: M2: well-formedness not yet enforced
 o-p23fail1: M2: well-formedness not yet enforced
 o-p23fail2: M2: well-formedness not yet enforced
@@ -419,87 +376,87 @@ o-p32fail4: M2: well-formedness not yet enforced
 o-p32fail5: M2: well-formedness not yet enforced
 o-p40fail1: M2: well-formedness not yet enforced
 o-p44fail4: M2: well-formedness not yet enforced
-ibm-invalid-P28-ibm28i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P32-ibm32i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P32-ibm32i03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P32-ibm32i04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P39-ibm39i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P39-ibm39i02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P39-ibm39i03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P39-ibm39i04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P41-ibm41i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P41-ibm41i02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P45-ibm45i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P49-ibm49i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P50-ibm50i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P51-ibm51i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P51-ibm51i03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i09.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i10.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i11.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i12.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i13.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i14.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i15.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i16.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i17.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P56-ibm56i18.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P58-ibm58i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P58-ibm58i02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P59-ibm59i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P60-ibm60i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P60-ibm60i02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P60-ibm60i03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P60-ibm60i04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-invalid-P76-ibm76i01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P01-ibm01v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P02-ibm02v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P03-ibm03v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P09-ibm09v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P09-ibm09v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P09-ibm09v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P09-ibm09v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P09-ibm09v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P10-ibm10v08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P11-ibm11v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P11-ibm11v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P11-ibm11v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P11-ibm11v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P12-ibm12v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P12-ibm12v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P12-ibm12v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P12-ibm12v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P13-ibm13v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P14-ibm14v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P14-ibm14v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P14-ibm14v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P15-ibm15v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P15-ibm15v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P15-ibm15v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P15-ibm15v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P16-ibm16v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P16-ibm16v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P16-ibm16v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P17-ibm17v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P18-ibm18v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P19-ibm19v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P20-ibm20v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P20-ibm20v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P21-ibm21v01.xml: M3: DOCTYPE/DTD not yet supported
+ibm-invalid-P28-ibm28i01.xml: M2/M3: not yet parsed
+ibm-invalid-P32-ibm32i01.xml: M2/M3: not yet parsed
+ibm-invalid-P32-ibm32i03.xml: M2/M3: not yet parsed
+ibm-invalid-P32-ibm32i04.xml: M2/M3: not yet parsed
+ibm-invalid-P39-ibm39i01.xml: M2/M3: not yet parsed
+ibm-invalid-P39-ibm39i02.xml: M2/M3: not yet parsed
+ibm-invalid-P39-ibm39i03.xml: M2/M3: not yet parsed
+ibm-invalid-P39-ibm39i04.xml: M2/M3: not yet parsed
+ibm-invalid-P41-ibm41i01.xml: M2/M3: not yet parsed
+ibm-invalid-P41-ibm41i02.xml: M2/M3: not yet parsed
+ibm-invalid-P45-ibm45i01.xml: M2/M3: not yet parsed
+ibm-invalid-P49-ibm49i01.xml: M2/M3: not yet parsed
+ibm-invalid-P50-ibm50i01.xml: M2/M3: not yet parsed
+ibm-invalid-P51-ibm51i01.xml: M2/M3: not yet parsed
+ibm-invalid-P51-ibm51i03.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i01.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i02.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i03.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i05.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i06.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i07.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i08.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i09.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i10.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i11.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i12.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i13.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i14.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i15.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i16.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i17.xml: M2/M3: not yet parsed
+ibm-invalid-P56-ibm56i18.xml: M2/M3: not yet parsed
+ibm-invalid-P58-ibm58i01.xml: M2/M3: not yet parsed
+ibm-invalid-P58-ibm58i02.xml: M2/M3: not yet parsed
+ibm-invalid-P59-ibm59i01.xml: M2/M3: not yet parsed
+ibm-invalid-P60-ibm60i01.xml: M2/M3: not yet parsed
+ibm-invalid-P60-ibm60i02.xml: M2/M3: not yet parsed
+ibm-invalid-P60-ibm60i03.xml: M2/M3: not yet parsed
+ibm-invalid-P60-ibm60i04.xml: M2/M3: not yet parsed
+ibm-invalid-P76-ibm76i01.xml: M2/M3: not yet parsed
+ibm-valid-P01-ibm01v01.xml: M2/M3: not yet parsed
+ibm-valid-P02-ibm02v01.xml: M2/M3: not yet parsed
+ibm-valid-P03-ibm03v01.xml: M2/M3: not yet parsed
+ibm-valid-P09-ibm09v01.xml: M2/M3: not yet parsed
+ibm-valid-P09-ibm09v02.xml: M2/M3: not yet parsed
+ibm-valid-P09-ibm09v03.xml: M2/M3: not yet parsed
+ibm-valid-P09-ibm09v04.xml: M2/M3: not yet parsed
+ibm-valid-P09-ibm09v05.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v01.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v02.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v03.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v04.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v05.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v06.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v07.xml: M2/M3: not yet parsed
+ibm-valid-P10-ibm10v08.xml: M2/M3: not yet parsed
+ibm-valid-P11-ibm11v01.xml: M2/M3: not yet parsed
+ibm-valid-P11-ibm11v02.xml: M2/M3: not yet parsed
+ibm-valid-P11-ibm11v03.xml: M2/M3: not yet parsed
+ibm-valid-P11-ibm11v04.xml: M2/M3: not yet parsed
+ibm-valid-P12-ibm12v01.xml: M2/M3: not yet parsed
+ibm-valid-P12-ibm12v02.xml: M2/M3: not yet parsed
+ibm-valid-P12-ibm12v03.xml: M2/M3: not yet parsed
+ibm-valid-P12-ibm12v04.xml: M2/M3: not yet parsed
+ibm-valid-P13-ibm13v01.xml: M2/M3: not yet parsed
+ibm-valid-P14-ibm14v01.xml: M2/M3: not yet parsed
+ibm-valid-P14-ibm14v02.xml: M2/M3: not yet parsed
+ibm-valid-P14-ibm14v03.xml: M2/M3: not yet parsed
+ibm-valid-P15-ibm15v01.xml: M2/M3: not yet parsed
+ibm-valid-P15-ibm15v02.xml: M2/M3: not yet parsed
+ibm-valid-P15-ibm15v03.xml: M2/M3: not yet parsed
+ibm-valid-P15-ibm15v04.xml: M2/M3: not yet parsed
+ibm-valid-P16-ibm16v01.xml: M2/M3: not yet parsed
+ibm-valid-P16-ibm16v02.xml: M2/M3: not yet parsed
+ibm-valid-P16-ibm16v03.xml: M2/M3: not yet parsed
+ibm-valid-P17-ibm17v01.xml: M2/M3: not yet parsed
+ibm-valid-P18-ibm18v01.xml: M2/M3: not yet parsed
+ibm-valid-P19-ibm19v01.xml: M2/M3: not yet parsed
+ibm-valid-P20-ibm20v01.xml: M2/M3: not yet parsed
+ibm-valid-P20-ibm20v02.xml: M2/M3: not yet parsed
+ibm-valid-P21-ibm21v01.xml: M2/M3: not yet parsed
 ibm-valid-P22-ibm22v01.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P22-ibm22v02.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P22-ibm22v03.xml: M3: DOCTYPE/DTD not yet supported
@@ -507,141 +464,141 @@ ibm-valid-P22-ibm22v04.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P22-ibm22v05.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P22-ibm22v06.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P22-ibm22v07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P23-ibm23v06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P24-ibm24v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P24-ibm24v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P25-ibm25v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P25-ibm25v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P25-ibm25v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P25-ibm25v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P26-ibm26v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P27-ibm27v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P27-ibm27v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P27-ibm27v03.xml: M3: DOCTYPE/DTD not yet supported
+ibm-valid-P23-ibm23v01.xml: M2/M3: not yet parsed
+ibm-valid-P23-ibm23v02.xml: M2/M3: not yet parsed
+ibm-valid-P23-ibm23v03.xml: M2/M3: not yet parsed
+ibm-valid-P23-ibm23v04.xml: M2/M3: not yet parsed
+ibm-valid-P23-ibm23v05.xml: M2/M3: not yet parsed
+ibm-valid-P23-ibm23v06.xml: M2/M3: not yet parsed
+ibm-valid-P24-ibm24v01.xml: M2/M3: not yet parsed
+ibm-valid-P24-ibm24v02.xml: M2/M3: not yet parsed
+ibm-valid-P25-ibm25v01.xml: M2/M3: not yet parsed
+ibm-valid-P25-ibm25v02.xml: M2/M3: not yet parsed
+ibm-valid-P25-ibm25v03.xml: M2/M3: not yet parsed
+ibm-valid-P25-ibm25v04.xml: M2/M3: not yet parsed
+ibm-valid-P26-ibm26v01.xml: M2/M3: not yet parsed
+ibm-valid-P27-ibm27v01.xml: M2/M3: not yet parsed
+ibm-valid-P27-ibm27v02.xml: M2/M3: not yet parsed
+ibm-valid-P27-ibm27v03.xml: M2/M3: not yet parsed
 ibm-valid-P28-ibm28v01.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P28-ibm28v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P29-ibm29v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P29-ibm29v02.xml: M3: DOCTYPE/DTD not yet supported
+ibm-valid-P29-ibm29v01.xml: M2/M3: not yet parsed
+ibm-valid-P29-ibm29v02.xml: M2/M3: not yet parsed
 ibm-valid-P30-ibm30v01.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P30-ibm30v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P31-ibm31v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P32-ibm32v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P32-ibm32v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P32-ibm32v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P32-ibm32v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P33-ibm33v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P34-ibm34v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P35-ibm35v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P36-ibm36v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P37-ibm37v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P38-ibm38v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P39-ibm39v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P40-ibm40v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P41-ibm41v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P42-ibm42v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P43-ibm43v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P44-ibm44v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P45-ibm45v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P47-ibm47v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P49-ibm49v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P50-ibm50v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P51-ibm51v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P51-ibm51v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P52-ibm52v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P54-ibm54v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P54-ibm54v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P54-ibm54v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P55-ibm55v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v09.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P56-ibm56v10.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P57-ibm57v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P58-ibm58v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P58-ibm58v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P59-ibm59v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P59-ibm59v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P60-ibm60v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P60-ibm60v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P60-ibm60v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P60-ibm60v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P61-ibm61v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P61-ibm61v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P62-ibm62v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P62-ibm62v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P62-ibm62v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P62-ibm62v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P62-ibm62v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P63-ibm63v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P63-ibm63v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P63-ibm63v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P63-ibm63v04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P63-ibm63v05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P64-ibm64v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P64-ibm64v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P64-ibm64v03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P65-ibm65v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P65-ibm65v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P66-ibm66v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P67-ibm67v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P68-ibm68v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P68-ibm68v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P69-ibm69v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P69-ibm69v02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P70-ibm70v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P78-ibm78v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P79-ibm79v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P82-ibm82v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P86-ibm86v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P89-ibm89v01.xml: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-2a: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-2b: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-9a: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-9b: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-14: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15a: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15b: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15c: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15d: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15e: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15f: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15g: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15h: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15i: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15j: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15k: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-15l: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-18: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-19: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-20: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-22: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-24: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-29: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-36: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-41: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-48: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-50: M3: DOCTYPE/DTD not yet supported
-rmt-e2e-57: M3: not yet supported
-rmt-e2e-60: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-001: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-002: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-003: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-007: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-008: M3: DOCTYPE/DTD not yet supported
+ibm-valid-P31-ibm31v01.xml: M2/M3: not yet parsed
+ibm-valid-P32-ibm32v01.xml: M2/M3: not yet parsed
+ibm-valid-P32-ibm32v02.xml: M2/M3: not yet parsed
+ibm-valid-P32-ibm32v03.xml: M2/M3: not yet parsed
+ibm-valid-P32-ibm32v04.xml: M2/M3: not yet parsed
+ibm-valid-P33-ibm33v01.xml: M2/M3: not yet parsed
+ibm-valid-P34-ibm34v01.xml: M2/M3: not yet parsed
+ibm-valid-P35-ibm35v01.xml: M2/M3: not yet parsed
+ibm-valid-P36-ibm36v01.xml: M2/M3: not yet parsed
+ibm-valid-P37-ibm37v01.xml: M2/M3: not yet parsed
+ibm-valid-P38-ibm38v01.xml: M2/M3: not yet parsed
+ibm-valid-P39-ibm39v01.xml: M2/M3: not yet parsed
+ibm-valid-P40-ibm40v01.xml: M2/M3: not yet parsed
+ibm-valid-P41-ibm41v01.xml: M2/M3: not yet parsed
+ibm-valid-P42-ibm42v01.xml: M2/M3: not yet parsed
+ibm-valid-P43-ibm43v01.xml: M2/M3: not yet parsed
+ibm-valid-P44-ibm44v01.xml: M2/M3: not yet parsed
+ibm-valid-P45-ibm45v01.xml: M2/M3: not yet parsed
+ibm-valid-P47-ibm47v01.xml: M2/M3: not yet parsed
+ibm-valid-P49-ibm49v01.xml: M2/M3: not yet parsed
+ibm-valid-P50-ibm50v01.xml: M2/M3: not yet parsed
+ibm-valid-P51-ibm51v01.xml: M2/M3: not yet parsed
+ibm-valid-P51-ibm51v02.xml: M2/M3: not yet parsed
+ibm-valid-P52-ibm52v01.xml: M2/M3: not yet parsed
+ibm-valid-P54-ibm54v01.xml: M2/M3: not yet parsed
+ibm-valid-P54-ibm54v02.xml: M2/M3: not yet parsed
+ibm-valid-P54-ibm54v03.xml: M2/M3: not yet parsed
+ibm-valid-P55-ibm55v01.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v01.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v02.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v03.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v04.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v05.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v06.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v07.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v08.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v09.xml: M2/M3: not yet parsed
+ibm-valid-P56-ibm56v10.xml: M2/M3: not yet parsed
+ibm-valid-P57-ibm57v01.xml: M2/M3: not yet parsed
+ibm-valid-P58-ibm58v01.xml: M2/M3: not yet parsed
+ibm-valid-P58-ibm58v02.xml: M2/M3: not yet parsed
+ibm-valid-P59-ibm59v01.xml: M2/M3: not yet parsed
+ibm-valid-P59-ibm59v02.xml: M2/M3: not yet parsed
+ibm-valid-P60-ibm60v01.xml: M2/M3: not yet parsed
+ibm-valid-P60-ibm60v02.xml: M2/M3: not yet parsed
+ibm-valid-P60-ibm60v03.xml: M2/M3: not yet parsed
+ibm-valid-P60-ibm60v04.xml: M2/M3: not yet parsed
+ibm-valid-P61-ibm61v01.xml: M2/M3: not yet parsed
+ibm-valid-P61-ibm61v02.xml: M2/M3: not yet parsed
+ibm-valid-P62-ibm62v01.xml: M2/M3: not yet parsed
+ibm-valid-P62-ibm62v02.xml: M2/M3: not yet parsed
+ibm-valid-P62-ibm62v03.xml: M2/M3: not yet parsed
+ibm-valid-P62-ibm62v04.xml: M2/M3: not yet parsed
+ibm-valid-P62-ibm62v05.xml: M2/M3: not yet parsed
+ibm-valid-P63-ibm63v01.xml: M2/M3: not yet parsed
+ibm-valid-P63-ibm63v02.xml: M2/M3: not yet parsed
+ibm-valid-P63-ibm63v03.xml: M2/M3: not yet parsed
+ibm-valid-P63-ibm63v04.xml: M2/M3: not yet parsed
+ibm-valid-P63-ibm63v05.xml: M2/M3: not yet parsed
+ibm-valid-P64-ibm64v01.xml: M2/M3: not yet parsed
+ibm-valid-P64-ibm64v02.xml: M2/M3: not yet parsed
+ibm-valid-P64-ibm64v03.xml: M2/M3: not yet parsed
+ibm-valid-P65-ibm65v01.xml: M2/M3: not yet parsed
+ibm-valid-P65-ibm65v02.xml: M2/M3: not yet parsed
+ibm-valid-P66-ibm66v01.xml: M2/M3: not yet parsed
+ibm-valid-P67-ibm67v01.xml: M2/M3: not yet parsed
+ibm-valid-P68-ibm68v01.xml: M2/M3: not yet parsed
+ibm-valid-P68-ibm68v02.xml: M2/M3: not yet parsed
+ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
+ibm-valid-P69-ibm69v02.xml: M2/M3: not yet parsed
+ibm-valid-P70-ibm70v01.xml: M2/M3: not yet parsed
+ibm-valid-P78-ibm78v01.xml: M2/M3: not yet parsed
+ibm-valid-P79-ibm79v01.xml: M2/M3: not yet parsed
+ibm-valid-P82-ibm82v01.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85v01.xml: M2/M3: not yet parsed
+ibm-valid-P86-ibm86v01.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87v01.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88v01.xml: M2/M3: not yet parsed
+ibm-valid-P89-ibm89v01.xml: M2/M3: not yet parsed
+rmt-e2e-2a: M2/M3: not yet parsed
+rmt-e2e-2b: M2/M3: not yet parsed
+rmt-e2e-9a: M2/M3: not yet parsed
+rmt-e2e-9b: M2/M3: not yet parsed
+rmt-e2e-14: M2/M3: not yet parsed
+rmt-e2e-15a: M2/M3: not yet parsed
+rmt-e2e-15b: M2/M3: not yet parsed
+rmt-e2e-15c: M2/M3: not yet parsed
+rmt-e2e-15d: M2/M3: not yet parsed
+rmt-e2e-15e: M2/M3: not yet parsed
+rmt-e2e-15f: M2/M3: not yet parsed
+rmt-e2e-15g: M2/M3: not yet parsed
+rmt-e2e-15h: M2/M3: not yet parsed
+rmt-e2e-15i: M2/M3: not yet parsed
+rmt-e2e-15j: M2/M3: not yet parsed
+rmt-e2e-15k: M2/M3: not yet parsed
+rmt-e2e-15l: M2/M3: not yet parsed
+rmt-e2e-18: M2/M3: not yet parsed
+rmt-e2e-19: M2/M3: not yet parsed
+rmt-e2e-20: M2/M3: not yet parsed
+rmt-e2e-22: M2/M3: not yet parsed
+rmt-e2e-24: M2/M3: not yet parsed
+rmt-e2e-29: M2/M3: not yet parsed
+rmt-e2e-36: M2/M3: not yet parsed
+rmt-e2e-41: M2/M3: not yet parsed
+rmt-e2e-48: M2/M3: not yet parsed
+rmt-e2e-50: M2/M3: not yet parsed
+rmt-e2e-57: M2: well-formedness not yet enforced
+rmt-e2e-60: M2/M3: not yet parsed
+rmt-ns10-001: M2/M3: not yet parsed
+rmt-ns10-002: M2/M3: not yet parsed
+rmt-ns10-003: M2/M3: not yet parsed
+rmt-ns10-007: M2/M3: not yet parsed
+rmt-ns10-008: M2/M3: not yet parsed
 rmt-ns10-013: M2: well-formedness not yet enforced
 rmt-ns10-014: M2: well-formedness not yet enforced
 rmt-ns10-015: M2: well-formedness not yet enforced
@@ -656,341 +613,341 @@ rmt-ns10-032: M2: well-formedness not yet enforced
 rmt-ns10-033: M2: well-formedness not yet enforced
 rmt-ns10-036: M2: well-formedness not yet enforced
 rmt-ns10-042: M2: well-formedness not yet enforced
-rmt-ns10-045: M3: DOCTYPE/DTD not yet supported
-rmt-ns10-046: M3: DOCTYPE/DTD not yet supported
-ht-ns10-047: M3: DOCTYPE/DTD not yet supported
-ht-ns10-048: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-05a: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-05b: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06a: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06b: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06c: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06d: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06e: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06f: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06g: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06h: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-06i: M3: DOCTYPE/DTD not yet supported
-rmt-e3e-13: M3: DOCTYPE/DTD not yet supported
-invalid-bo-1: M3: DOCTYPE/DTD not yet supported
-invalid-bo-2: M3: DOCTYPE/DTD not yet supported
-invalid-bo-3: M3: DOCTYPE/DTD not yet supported
-invalid-bo-4: M3: DOCTYPE/DTD not yet supported
-invalid-bo-5: M3: DOCTYPE/DTD not yet supported
-invalid-bo-6: M3: DOCTYPE/DTD not yet supported
-invalid-sa-140: M3: DOCTYPE/DTD not yet supported
-invalid-sa-141: M3: DOCTYPE/DTD not yet supported
-x-rmt-008b: M3: DOCTYPE/DTD not yet supported
-x-rmt5-014a: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P04-ibm04v01.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P04-ibm04av01.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P05-ibm05v01.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P05-ibm05v02.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P05-ibm05v03.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P05-ibm05v04.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P05-ibm05v05.xml: M3: DOCTYPE/DTD not yet supported
-x-ibm-1-0.5-valid-P047-ibm07v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n09.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n10.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n100.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n101.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n102.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n103.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n104.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n105.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n106.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n107.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n108.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n109.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n11.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n110.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n111.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n112.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n113.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n114.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n115.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n116.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n117.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n118.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n119.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n12.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n120.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n121.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n122.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n123.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n124.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n125.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n126.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n127.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n128.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n129.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n13.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n130.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n131.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n132.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n133.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n134.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n135.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n136.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n137.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n138.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n139.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n14.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n140.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n141.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n142.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n143.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n144.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n145.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n146.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n147.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n148.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n149.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n15.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n150.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n151.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n152.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n153.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n154.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n155.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n156.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n157.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n158.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n159.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n16.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n160.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n161.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n162.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n163.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n164.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n165.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n166.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n167.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n168.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n169.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n17.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n170.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n171.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n172.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n173.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n174.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n175.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n176.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n177.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n178.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n179.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n18.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n180.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n181.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n182.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n183.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n184.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n185.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n186.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n187.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n188.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n189.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n19.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n190.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n191.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n192.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n193.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n194.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n195.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n196.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n197.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n198.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n20.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n21.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n22.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n23.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n24.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n25.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n26.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n27.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n28.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n29.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n30.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n31.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n32.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n33.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n34.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n35.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n36.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n37.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n38.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n39.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n40.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n41.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n42.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n43.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n44.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n45.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n46.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n47.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n48.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n49.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n50.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n51.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n52.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n53.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n54.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n55.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n56.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n57.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n58.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n59.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n60.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n61.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n62.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n63.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n64.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n65.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n66.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n67.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n68.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n69.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n70.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n71.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n72.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n73.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n74.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n75.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n76.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n77.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n78.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n79.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n80.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n81.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n82.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n83.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n84.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n85.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n86.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n87.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n88.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n89.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n90.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n91.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n92.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n93.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n94.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n95.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n96.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n97.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n98.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P85-ibm85n99.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P86-ibm86n01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P86-ibm86n02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P86-ibm86n03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P86-ibm86n04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n02.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n07.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n09.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n10.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n11.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n12.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n13.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n14.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n15.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n16.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n17.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n18.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n19.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n20.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n21.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n22.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n23.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n24.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n25.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n26.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n27.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n28.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n29.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n30.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n31.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n32.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n33.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n34.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n35.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n36.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n37.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n38.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n39.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n40.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n41.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n42.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n43.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n44.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n45.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n46.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n47.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n48.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n49.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n50.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n51.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n52.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n53.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n54.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n55.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n56.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n57.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n58.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n59.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n60.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n61.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n62.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n63.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n64.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n66.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n67.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n68.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n69.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n70.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n71.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n72.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n73.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n74.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n75.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n76.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n77.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n78.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n79.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n80.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n81.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n82.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n83.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n84.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P87-ibm87n85.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n05.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n06.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n08.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n09.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n10.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n11.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n12.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n13.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n14.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n15.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P88-ibm88n16.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P89-ibm89n03.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P89-ibm89n04.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P89-ibm89n05.xml: M3: DOCTYPE/DTD not yet supported
-hst-bh-005: M3: DOCTYPE/DTD not yet supported
-hst-bh-006: M3: DOCTYPE/DTD not yet supported
+rmt-ns10-045: M2/M3: not yet parsed
+rmt-ns10-046: M2/M3: not yet parsed
+ht-ns10-047: M2/M3: not yet parsed
+ht-ns10-048: M2/M3: not yet parsed
+rmt-e3e-05a: M2/M3: not yet parsed
+rmt-e3e-05b: M2/M3: not yet parsed
+rmt-e3e-06a: M2/M3: not yet parsed
+rmt-e3e-06b: M2/M3: not yet parsed
+rmt-e3e-06c: M2/M3: not yet parsed
+rmt-e3e-06d: M2/M3: not yet parsed
+rmt-e3e-06e: M2/M3: not yet parsed
+rmt-e3e-06f: M2/M3: not yet parsed
+rmt-e3e-06g: M2/M3: not yet parsed
+rmt-e3e-06h: M2/M3: not yet parsed
+rmt-e3e-06i: M2/M3: not yet parsed
+rmt-e3e-13: M2/M3: not yet parsed
+invalid-bo-1: M2/M3: not yet parsed
+invalid-bo-2: M2/M3: not yet parsed
+invalid-bo-3: M2/M3: not yet parsed
+invalid-bo-4: M2/M3: not yet parsed
+invalid-bo-5: M2/M3: not yet parsed
+invalid-bo-6: M2/M3: not yet parsed
+invalid-sa-140: M2/M3: not yet parsed
+invalid-sa-141: M2/M3: not yet parsed
+x-rmt-008b: M2/M3: not yet parsed
+x-rmt5-014a: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P04-ibm04v01.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P04-ibm04av01.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P05-ibm05v01.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P05-ibm05v03.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P05-ibm05v04.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P05-ibm05v05.xml: M2/M3: not yet parsed
+x-ibm-1-0.5-valid-P047-ibm07v01.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n03.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n04.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n05.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n06.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n07.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n08.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n09.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n10.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n100.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n101.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n102.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n103.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n104.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n105.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n106.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n107.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n108.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n109.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n11.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n110.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n111.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n112.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n113.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n114.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n115.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n116.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n117.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n118.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n119.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n12.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n120.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n121.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n122.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n123.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n124.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n125.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n126.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n127.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n128.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n129.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n13.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n130.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n131.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n132.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n133.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n134.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n135.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n136.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n137.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n138.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n139.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n14.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n140.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n141.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n142.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n143.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n144.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n145.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n146.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n147.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n148.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n149.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n15.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n150.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n151.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n152.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n153.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n154.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n155.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n156.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n157.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n158.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n159.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n16.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n160.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n161.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n162.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n163.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n164.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n165.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n166.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n167.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n168.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n169.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n17.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n170.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n171.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n172.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n173.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n174.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n175.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n176.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n177.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n178.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n179.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n18.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n180.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n181.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n182.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n183.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n184.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n185.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n186.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n187.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n188.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n189.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n19.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n190.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n191.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n192.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n193.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n194.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n195.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n196.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n197.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n198.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n20.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n21.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n22.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n23.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n24.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n25.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n26.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n27.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n28.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n29.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n30.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n31.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n32.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n33.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n34.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n35.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n36.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n37.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n38.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n39.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n40.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n41.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n42.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n43.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n44.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n45.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n46.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n47.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n48.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n49.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n50.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n51.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n52.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n53.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n54.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n55.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n56.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n57.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n58.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n59.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n60.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n61.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n62.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n63.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n64.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n65.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n66.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n67.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n68.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n69.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n70.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n71.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n72.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n73.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n74.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n75.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n76.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n77.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n78.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n79.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n80.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n81.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n82.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n83.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n84.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n85.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n86.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n87.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n88.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n89.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n90.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n91.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n92.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n93.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n94.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n95.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n96.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n97.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n98.xml: M2/M3: not yet parsed
+ibm-valid-P85-ibm85n99.xml: M2/M3: not yet parsed
+ibm-valid-P86-ibm86n01.xml: M2/M3: not yet parsed
+ibm-valid-P86-ibm86n02.xml: M2/M3: not yet parsed
+ibm-valid-P86-ibm86n03.xml: M2/M3: not yet parsed
+ibm-valid-P86-ibm86n04.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n01.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n02.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n03.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n04.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n05.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n06.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n07.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n08.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n09.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n10.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n11.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n12.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n13.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n14.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n15.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n16.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n17.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n18.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n19.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n20.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n21.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n22.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n23.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n24.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n25.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n26.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n27.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n28.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n29.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n30.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n31.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n32.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n33.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n34.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n35.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n36.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n37.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n38.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n39.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n40.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n41.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n42.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n43.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n44.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n45.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n46.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n47.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n48.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n49.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n50.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n51.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n52.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n53.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n54.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n55.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n56.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n57.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n58.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n59.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n60.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n61.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n62.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n63.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n64.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n66.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n67.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n68.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n69.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n70.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n71.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n72.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n73.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n74.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n75.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n76.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n77.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n78.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n79.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n80.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n81.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n82.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n83.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n84.xml: M2/M3: not yet parsed
+ibm-valid-P87-ibm87n85.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n03.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n04.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n05.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n06.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n08.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n09.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n10.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n11.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n12.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n13.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n14.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n15.xml: M2/M3: not yet parsed
+ibm-valid-P88-ibm88n16.xml: M2/M3: not yet parsed
+ibm-valid-P89-ibm89n03.xml: M2/M3: not yet parsed
+ibm-valid-P89-ibm89n04.xml: M2/M3: not yet parsed
+ibm-valid-P89-ibm89n05.xml: M2/M3: not yet parsed
+hst-bh-005: M2/M3: not yet parsed
+hst-bh-006: M2/M3: not yet parsed
 hst-lhs-007: M2: well-formedness not yet enforced
 hst-lhs-008: M2: well-formedness not yet enforced

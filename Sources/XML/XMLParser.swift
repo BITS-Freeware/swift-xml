@@ -353,6 +353,13 @@ public final class XMLParser {
                 value.append(" ")
                 continue
             }
+            // Char production: attribute values must contain only legal XML
+            // characters.
+            guard Productions.isChar(c) else {
+                throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "illegal character in attribute value")
+            }
             value.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
         }
@@ -366,6 +373,19 @@ public final class XMLParser {
         while let c = scanner.peek() {
             if c == 0x3C { break } // '<'
             if c == 0x26 { break } // '&' — handled as its own event
+            // Char production: every character in text must be a legal XML
+            // character (rejects C0 controls, DEL, FFFE/FFFF, ...).
+            guard Productions.isChar(c) else {
+                throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "illegal character in text")
+            }
+            // A literal ']]>' sequence is not well-formed in text.
+            if c == 0x5D && scanner.peekAt(1) == 0x5D && scanner.peekAt(2) == 0x3E { // ']]>'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "literal ']]>' not allowed in text")
+            }
             text.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
         }
