@@ -68,6 +68,55 @@ struct EncodingDetectionTests {
     }
 }
 
+@Suite("Encoding detection (validated)")
+struct EncodingDetectionValidatedTests {
+    @Test func utf8NoDeclaration() throws {
+        let bytes: [UInt8] = Array("<?xml version=\"1.0\"?><r/>".utf8)
+        #expect(try Encoding.detectValidated(from: bytes) == .utf8)
+    }
+
+    @Test func utf8BOMNoDeclaration() throws {
+        let bytes: [UInt8] = [0xEF, 0xBB, 0xBF] + Array("<?xml version=\"1.0\"?><r/>".utf8)
+        #expect(try Encoding.detectValidated(from: bytes) == .utf8)
+    }
+
+    @Test func utf8BOMMatchingDeclaration() throws {
+        let bytes: [UInt8] = [0xEF, 0xBB, 0xBF] + Array("<?xml version=\"1.0\" encoding=\"UTF-8\"?><r/>".utf8)
+        #expect(try Encoding.detectValidated(from: bytes) == .utf8)
+    }
+
+    @Test func utf16BEBOMMatchingDeclaration() throws {
+        // BOM + <?xml version="1.0" encoding="UTF-16"?> in UTF-16BE.
+        let decl = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
+        var bytes: [UInt8] = [0xFE, 0xFF]
+        for u in decl.utf16 { bytes.append(UInt8(u & 0xFF)); bytes.append(UInt8(u >> 8)) }
+        #expect(try Encoding.detectValidated(from: bytes) == .utf16)
+    }
+
+    @Test func bomMismatchThrowsBadEncoding() {
+        // UTF-8 BOM but declaration says ISO-8859-1.
+        let bytes: [UInt8] = [0xEF, 0xBB, 0xBF] + Array("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><r/>".utf8)
+        #expect(throws: XMLParserError.self) {
+            try Encoding.detectValidated(from: bytes)
+        }
+    }
+
+    @Test func unsupportedEncodingThrows() {
+        let bytes: [UInt8] = Array("<?xml version=\"1.0\" encoding=\"EBCDIC\"?><r/>".utf8)
+        #expect(throws: XMLParserError.self) {
+            try Encoding.detectValidated(from: bytes)
+        }
+    }
+
+    @Test func utf16BOMNoDeclaration() throws {
+        // UTF-16BE BOM, no declaration.
+        let decl = "<?xml version=\"1.0\"?>"
+        var bytes: [UInt8] = [0xFE, 0xFF]
+        for u in decl.utf16 { bytes.append(UInt8(u & 0xFF)); bytes.append(UInt8(u >> 8)) }
+        #expect(try Encoding.detectValidated(from: bytes) == .utf16)
+    }
+}
+
 @Suite("UTF-8 decoding")
 struct UTF8DecodeTests {
     @Test func asciiDecodes() throws {

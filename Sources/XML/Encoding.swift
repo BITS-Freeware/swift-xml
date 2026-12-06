@@ -49,6 +49,46 @@ extension Encoding {
         return .utf8
     }
 
+    /// Detect the encoding from the raw bytes and validate it against the
+    /// XML declaration.
+    ///
+    /// Unlike `detect(from:)`, this method enforces the well-formedness
+    /// constraints on the encoding declaration:
+    /// - If a byte-order mark is present and the declaration names a
+    ///   different encoding, the document is not well-formed (`.badEncoding`).
+    /// - If the declaration names an encoding the parser does not support,
+    ///   the document is rejected (`.unsupportedEncoding`).
+    ///
+    /// - Returns: the encoding to decode the document with.
+    /// - Throws: `XMLParserError` with `.badEncoding` or `.unsupportedEncoding`.
+    public static func detectValidated(from bytes: [UInt8]) throws -> Encoding {
+        let bom = bomEncoding(bytes)
+        if let bom {
+            // A BOM is present. If there is also a declaration, it must name
+            // the same encoding.
+            if let declaredName = declaredEncodingName(from: bytes, using: bom) {
+                guard let declared = encoding(named: declaredName) else {
+                    throw XMLParserError(code: .unsupportedEncoding, line: 1, column: 1,
+                                          byteOffset: 0, message: "unsupported encoding '\(declaredName)'")
+                }
+                guard declared == bom else {
+                    throw XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                          byteOffset: 0, message: "BOM indicates \(bom.name) but declaration says \(declaredName)")
+                }
+            }
+            return bom
+        }
+        // No BOM.
+        if let declaredName = encodingDeclarationName(bytes) {
+            guard let declared = encoding(named: declaredName) else {
+                throw XMLParserError(code: .unsupportedEncoding, line: 1, column: 1,
+                                      byteOffset: 0, message: "unsupported encoding '\(declaredName)'")
+            }
+            return declared
+        }
+        return .utf8
+    }
+
     /// Decode the raw bytes into scalar values, normalizing line endings to
     /// `\n`.
     ///
@@ -148,6 +188,66 @@ extension Encoding {
             i += 1
         }
         return name.isEmpty ? nil : name
+    }
+
+    /// Read the `encoding` declaration from the first bytes, decoding them
+    /// with the given encoding (used when a BOM indicates the encoding, e.g.
+    /// UTF-16, so the raw bytes are not ASCII). Returns `nil` if there is no
+    /// XML declaration or no `encoding` declaration.
+    private static func declaredEncodingName(from bytes: [UInt8], using encoding: Encoding) -> String? {
+        let prefix = Array(bytes.prefix(200))
+        let scalars: [UInt32]
+        do {
+            scalars = try encoding.decode(prefix).scalars
+        } catch {
+            return nil
+        }
+        // Strip a byte-order mark if present.
+        var start = 0
+        if let first = scalars.first, first == 0xFEFF { start = 1 }
+        guard scalars.count - start >= 5 else { return nil }
+        let s = Array(scalars[start...])
+        let xmlPrefix: [UInt32] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C] // "<?xml"
+        guard Array(s.prefix(5)) == xmlPrefix else { return nil }
+        let keyword: [UInt32] = Array("encoding".unicodeScalars).map { $0.value }
+        guard let kwStart = indexOfScalars(s, keyword) else { return nil }
+        var i = kwStart + keyword.count
+        while i < s.count, isScalarWhitespace(s[i]) { i += 1 }
+        guard i < s.count, s[i] == 0x3D else { return nil }
+        i += 1
+        while i < s.count, isScalarWhitespace(s[i]) { i += 1 }
+        guard i < s.count else { return nil }
+        let quote = s[i]
+        if quote == 0x22 || quote == 0x27 {
+            i += 1
+            var name = ""
+            while i < s.count, s[i] != quote {
+                name.unicodeScalars.append(UnicodeScalar(s[i])!)
+                i += 1
+            }
+            return name.isEmpty ? nil : name
+        }
+        var name = ""
+        while i < s.count {
+            let c = s[i]
+            if c == 0x3E || c == 0x3F || isScalarWhitespace(c) { break }
+            name.unicodeScalars.append(UnicodeScalar(c)!)
+            i += 1
+        }
+        return name.isEmpty ? nil : name
+    }
+
+    private static func isScalarWhitespace(_ c: UInt32) -> Bool {
+        c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D
+    }
+
+    private static func indexOfScalars(_ haystack: [UInt32], _ needle: [UInt32]) -> Int? {
+        guard !needle.isEmpty, haystack.count >= needle.count else { return nil }
+        let last = haystack.count - needle.count
+        for i in 0...last {
+            if Array(haystack[i..<(i + needle.count)]) == needle { return i }
+        }
+        return nil
     }
 
     private static func isASCIIWhitespace(_ b: UInt8) -> Bool {

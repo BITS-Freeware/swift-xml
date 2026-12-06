@@ -1,5 +1,3 @@
-not-wf-sa-151: M2: well-formedness not yet enforced
-not-wf-sa-174: M2: well-formedness not yet enforced
 invalid--002: M2/M3: not yet parsed
 invalid--005: M2/M3: not yet parsed
 invalid--006: M2/M3: not yet parsed
@@ -273,7 +271,6 @@ attr14: M2/M3: not yet parsed
 attr15: M2/M3: not yet parsed
 attr16: M2/M3: not yet parsed
 empty: M2/M3: not yet parsed
-encoding04: M2: well-formedness not yet enforced
 o-p01pass2: M2/M3: not yet parsed
 o-p06pass1: M2/M3: not yet parsed
 o-p07pass1: M2/M3: not yet parsed
@@ -902,5 +899,3 @@ ibm-valid-P89-ibm89n04.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n05.xml: M2/M3: not yet parsed
 hst-bh-005: M2/M3: not yet parsed
 hst-bh-006: M2/M3: not yet parsed
-hst-lhs-007: M2: well-formedness not yet enforced
-hst-lhs-008: M2: well-formedness not yet enforced

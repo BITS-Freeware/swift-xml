@@ -248,6 +248,33 @@ struct ParserWellFormednessTests {
         #expect(ev.contains(.text("x]]y")))
     }
 
+    @Test func illegalControlCharInCDATA() {
+        // A NUL byte is not a Char, so it is illegal inside a CDATA section.
+        let bytes: [UInt8] = Array("<a><![CDATA[".utf8) + [0x00] + Array("]]></a>".utf8)
+        do {
+            let p = try XMLParser(bytes: bytes)
+            while let _ = try p.next() {}
+            #expect(false)
+        }
+        catch let e as XMLParserError { #expect(e.code == .badChar) }
+        catch { #expect(false) }
+    }
+
+    @Test func trailingPIAfterRootIsAllowed() throws {
+        // A PI after the root element is well-formed.
+        let ev = try events("<a/> <?pi data?>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .elementEnd(name: "a"),
+        ])
+    }
+
+    @Test func trailingXMLDeclAfterRootIsNotWellFormed() {
+        // A second XML declaration (target 'xml') after the root is not
+        // well-formed.
+        #expect(errorCode("<a/> <?xml version=\"1.0\"?>") == .badPI)
+    }
+
     @Test func whitespaceRequiredBetweenAttributes() {
         // The Att production requires S+ between attributes; a name-start
         // char directly after an attribute value is not well-formed.

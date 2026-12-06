@@ -51,7 +51,7 @@ public final class XMLParser {
 
     /// Create a parser over raw document bytes.
     public init(bytes: [UInt8], config: XMLParserConfig = XMLParserConfig()) throws {
-        let encoding = Encoding.detect(from: bytes)
+        let encoding = try Encoding.detectValidated(from: bytes)
         let doc = try encoding.decode(bytes)
         if doc.scalars.count > config.maxDocumentSize {
             throw XMLParserError(code: .limitExceeded, line: 1, column: 1,
@@ -294,7 +294,9 @@ public final class XMLParser {
                 continue
             }
             if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x3F {
-                try scanner.skipPI()
+                // Validate the PI (rejects the reserved target `xml`, which
+                // would otherwise be a misplaced XML declaration).
+                _ = try scanner.readPI()
                 continue
             }
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,

@@ -270,6 +270,10 @@ public struct Scanner {
                 return content
             }
             if let c = peek() {
+                guard Productions.isChar(c) else {
+                    throw XMLParserError(code: .badChar, line: line, column: column,
+                                          byteOffset: byteOffset, message: "illegal character in CDATA section")
+                }
                 content.unicodeScalars.append(xmlScalar(c))
             }
             advance()
