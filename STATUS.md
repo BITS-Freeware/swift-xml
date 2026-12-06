@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (elements, attributes and well-formedness) — in progress.
-- **Last done:** M2 XML declaration parsing (2026-12-05): `readXMLDecl` validates version (1.0), encoding and standalone pseudo-attributes, allowing the whitespace the spec permits around pseudo-attributes and `=`; a `<?xml ...?>` PI not at byte 0 is rejected (reserved `xml` target). Conformance 1398/2312 (not-wf 1299/1326); 914 expected failures, harness consistent. 39 more not-wf cases now correctly rejected.
-- **Next step:** M2 — reject the remaining 27 in-scope XML 1.0 non-DTD not-wf cases (quote matching, attribute whitespace, BOM/encoding mismatch).
+- **Last done:** M2 scanner hardening (2026-12-05): validate `Char` in comments and PIs, require PI target to be a legal `Name`, and a state machine for the XML declaration (version→encoding→standalone order). Conformance 1404/2312 (not-wf 1305/1326); 908 expected failures, harness consistent. 6 more not-wf cases now correctly rejected.
+- **Next step:** M2 — reject the remaining 21 in-scope XML 1.0 non-DTD not-wf cases (quote matching, attribute whitespace, BOM/encoding mismatch).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
