@@ -549,20 +549,6 @@ rmt-ns10-002: M2/M3: not yet parsed
 rmt-ns10-003: M2/M3: not yet parsed
 rmt-ns10-007: M2/M3: not yet parsed
 rmt-ns10-008: M2/M3: not yet parsed
-rmt-ns10-013: M2: well-formedness not yet enforced
-rmt-ns10-014: M2: well-formedness not yet enforced
-rmt-ns10-015: M2: well-formedness not yet enforced
-rmt-ns10-016: M2: well-formedness not yet enforced
-rmt-ns10-023: M2: well-formedness not yet enforced
-rmt-ns10-025: M2: well-formedness not yet enforced
-rmt-ns10-026: M2: well-formedness not yet enforced
-rmt-ns10-029: M2: well-formedness not yet enforced
-rmt-ns10-030: M2: well-formedness not yet enforced
-rmt-ns10-031: M2: well-formedness not yet enforced
-rmt-ns10-032: M2: well-formedness not yet enforced
-rmt-ns10-033: M2: well-formedness not yet enforced
-rmt-ns10-036: M2: well-formedness not yet enforced
-rmt-ns10-042: M2: well-formedness not yet enforced
 rmt-ns10-045: M2/M3: not yet parsed
 rmt-ns10-046: M2/M3: not yet parsed
 ht-ns10-047: M2/M3: not yet parsed

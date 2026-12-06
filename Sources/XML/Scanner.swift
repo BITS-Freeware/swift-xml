@@ -221,6 +221,11 @@ public struct Scanner {
             throw XMLParserError(code: .badName, line: line, column: column,
                                   byteOffset: byteOffset, message: "PI target is not a legal Name")
         }
+        // A PI target must not contain a colon (Namespaces in XML 1.0).
+        if target.contains(":") {
+            throw XMLParserError(code: .badName, line: line, column: column,
+                                  byteOffset: byteOffset, message: "PI target must not contain a colon")
+        }
         // The target `xml` (any case) is reserved and may not be a PI target.
         if target.lowercased() == "xml" {
             throw XMLParserError(code: .badPI, line: line, column: column,

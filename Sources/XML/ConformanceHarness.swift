@@ -68,7 +68,9 @@ public struct RealParser: ConformanceParser {
         }
         let bytes = [UInt8](data)
         do {
-            let parser = try XMLParser(bytes: bytes)
+            var config = XMLParserConfig()
+            config.namespaceAware = c.namespaces
+            let parser = try XMLParser(bytes: bytes, config: config)
             while try parser.next() != nil {}
             return .parsed
         } catch let e as XMLParserError {
