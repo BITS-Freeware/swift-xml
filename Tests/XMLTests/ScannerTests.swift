@@ -242,22 +242,64 @@ struct ScannerCharRefTests {
 
 @Suite("Scanner XML declaration")
 struct ScannerXMLDeclTests {
-    @Test func skipXMLDecl() throws {
+    @Test func readXMLDecl() throws {
         var s = scan("<?xml version=\"1.0\"?>rest")
-        try s.skipXMLDecl()
+        try s.readXMLDecl()
         #expect(s.peek() == 0x72)
     }
 
-    @Test func skipXMLDeclWithEncoding() throws {
+    @Test func readXMLDeclWithEncoding() throws {
         var s = scan("<?xml version=\"1.0\" encoding=\"UTF-8\"?>rest")
-        try s.skipXMLDecl()
+        try s.readXMLDecl()
         #expect(s.peek() == 0x72)
     }
 
     @Test func unterminatedXMLDeclThrows() {
         var s = scan("<?xml version=\"1.0\"")
         #expect(throws: XMLParserError.self) {
-            try s.skipXMLDecl()
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func missingVersionThrows() {
+        var s = scan("<?xml?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func badVersionThrows() {
+        var s = scan("<?xml version=\"2.0\"?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func encodingBeforeVersionThrows() {
+        var s = scan("<?xml encoding=\"UTF-8\" version=\"1.0\"?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func unknownPseudoAttrThrows() {
+        var s = scan("<?xml version=\"1.0\" foo=\"bar\"?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func badStandaloneThrows() {
+        var s = scan("<?xml version=\"1.0\" standalone=\"maybe\"?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
+        }
+    }
+
+    @Test func noSpaceBetweenPseudoAttrsThrows() {
+        var s = scan("<?xml version=\"1.0\"encoding=\"UTF-8\"?>")
+        #expect(throws: XMLParserError.self) {
+            try s.readXMLDecl()
         }
     }
 }

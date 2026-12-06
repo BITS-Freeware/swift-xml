@@ -212,8 +212,19 @@ public struct Scanner {
             throw XMLParserError(code: .badPI, line: line, column: column,
                                   byteOffset: byteOffset, message: "PI target must not be empty")
         }
-        // Skip whitespace between target and data.
+        // The target `xml` (any case) is reserved and may not be a PI target.
+        if target.lowercased() == "xml" {
+            throw XMLParserError(code: .badPI, line: line, column: column,
+                                  byteOffset: byteOffset, message: "PI target must not be xml")
+        }
+        // If there is PI data, a space is required between the target and the
+        // data; `<?target?>` with no data is well-formed.
+        let beforeWS = index
         skipWhitespace()
+        if index == beforeWS, !matches([0x3F, 0x3E]) {
+            throw XMLParserError(code: .badPI, line: line, column: column,
+                                  byteOffset: byteOffset, message: "space required between PI target and data")
+        }
         // Read the data up to `?>`.
         var text = ""
         while index < scalars.count {
@@ -328,26 +339,140 @@ public struct Scanner {
         return value
     }
 
-    /// Skip the XML declaration: `<?xml ... ?>`.
+    /// Read and validate the XML declaration: `<?xml ... ?>`.
     /// The scanner must be positioned at the `<?` of the declaration.
-    public mutating func skipXMLDecl() throws {
-        // We are at `<?xml`. Consume `<?xml`.
+    ///
+    /// Enforces the well-formedness constraints on the declaration: it must
+    /// start with `<?xml` followed by whitespace, contain a `version`
+    /// pseudo-attribute first, at most `encoding` and `standalone` after it,
+    /// matching quotes, and a space before each pseudo-attribute.
+    public mutating func readXMLDecl() throws {
         let open: [UInt32] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C]
         guard matches(open) else {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "expected <?xml")
         }
         consume(open.count)
-        // Skip until `?>`.
-        while index < scalars.count {
+        // A space is required after `xml` (otherwise it is not a declaration).
+        guard let c = peek(), c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D else {
+            throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                  byteOffset: byteOffset, message: "space required after <?xml")
+        }
+        skipWhitespace()
+        var seenVersion = false
+        var seenEncoding = false
+        var seenStandalone = false
+        var first = true
+        while true {
             if matches([0x3F, 0x3E]) {
                 consume(2)
-                return
+                break
+            }
+            // A space is required between pseudo-attributes (not before the
+            // first one and not around `=`).
+            if !first {
+                guard let ws = peek(), ws == 0x20 || ws == 0x09 || ws == 0x0A || ws == 0x0D else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                          byteOffset: byteOffset, message: "space required between pseudo-attributes")
+                }
+                skipWhitespace()
+                if matches([0x3F, 0x3E]) {
+                    consume(2)
+                    break
+                }
+            }
+            first = false
+            // Read the pseudo-attribute name.
+            var name = ""
+            while let c = peek() {
+                if c == 0x3D || c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || c == 0x3F { break }
+                name.unicodeScalars.append(xmlScalar(c))
+                advance()
+            }
+            // Expect `=` (whitespace may surround it).
+            skipWhitespace()
+            guard let eq = peek(), eq == 0x3D else {
+                throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                      byteOffset: byteOffset, message: "expected = in XML declaration")
             }
             advance()
+            // Read the quoted value.
+            skipWhitespace()
+            guard let q = peek(), q == 0x22 || q == 0x27 else {
+                throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                      byteOffset: byteOffset, message: "quote required in XML declaration")
+            }
+            let quote = q
+            advance()
+            var value = ""
+            while let c = peek() {
+                if c == quote { break }
+                value.unicodeScalars.append(xmlScalar(c))
+                advance()
+            }
+            guard peek() == quote else {
+                throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated value in XML declaration")
+            }
+            advance()
+            switch name {
+            case "version":
+                guard !seenVersion, !seenEncoding, !seenStandalone else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                          byteOffset: byteOffset, message: "version must come first in XML declaration")
+                }
+                guard Self.isVersionNum(value) else {
+                    throw XMLParserError(code: .badName, line: line, column: column,
+                                          byteOffset: byteOffset, message: "illegal version number")
+                }
+                seenVersion = true
+            case "encoding":
+                guard !seenEncoding, seenVersion else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                          byteOffset: byteOffset, message: "encoding must come after version in XML declaration")
+                }
+                guard Self.isEncodingName(value) else {
+                    throw XMLParserError(code: .badName, line: line, column: column,
+                                          byteOffset: byteOffset, message: "illegal encoding name")
+                }
+                seenEncoding = true
+            case "standalone":
+                guard !seenStandalone, seenVersion else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                          byteOffset: byteOffset, message: "standalone must come after version in XML declaration")
+                }
+                guard value == "yes" || value == "no" else {
+                    throw XMLParserError(code: .badName, line: line, column: column,
+                                          byteOffset: byteOffset, message: "standalone must be yes or no")
+                }
+                seenStandalone = true
+            default:
+                throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                      byteOffset: byteOffset, message: "illegal pseudo-attribute \(name) in XML declaration")
+            }
         }
-        throw XMLParserError(code: .badPI, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated XML declaration")
+        guard seenVersion else {
+            throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                  byteOffset: byteOffset, message: "version required in XML declaration")
+        }
+    }
+
+    /// A VersionNum: `Major.Minor` where Major is `1` and Minor is a digit.
+    private static func isVersionNum(_ s: String) -> Bool {
+        let scalars = Array(s.unicodeScalars)
+        guard scalars.count >= 3, scalars[0] == "1" else { return false }
+        guard scalars[1].value == 0x2E else { return false } // '.'
+        for c in scalars[2...] where c.value < 0x30 || c.value > 0x39 { return false }
+        return scalars.count > 2
+    }
+
+    /// An EncodingName: a Name whose first character is a letter.
+    private static func isEncodingName(_ s: String) -> Bool {
+        let scalars = Array(s.unicodeScalars)
+        guard let first = scalars.first else { return false }
+        guard Productions.isNameStartChar(first.value) else { return false }
+        for c in scalars where !Productions.isNameChar(c.value) { return false }
+        return true
     }
 
     /// Parse a hex digit. Returns nil if not a hex digit.

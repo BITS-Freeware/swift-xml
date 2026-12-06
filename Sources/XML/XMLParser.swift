@@ -108,8 +108,8 @@ public final class XMLParser {
         // not a declaration.
         if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
             let after = scanner.peekAt(5)
-            if after == 0x20 || after == 0x09 || after == 0x0A {
-                try scanner.skipXMLDecl()
+            if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
+                try scanner.readXMLDecl()
             }
         }
     }
@@ -131,6 +131,15 @@ public final class XMLParser {
             }
         }
         if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x3F {
+            // A `<?xml ...?>` that is not at byte 0 is not a declaration; the
+            // target `xml` is reserved and such a PI is not well-formed.
+            if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
+                let after = scanner.peekAt(5)
+                if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D || after == 0x3F {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "XML declaration not at start of document")
+                }
+            }
             return try readPI()
         }
         // The root element start tag.

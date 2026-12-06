@@ -1,23 +1,6 @@
 not-wf-sa-031: M2: well-formedness not yet enforced
 not-wf-sa-032: M2: well-formedness not yet enforced
-not-wf-sa-094: M2: well-formedness not yet enforced
-not-wf-sa-095: M2: well-formedness not yet enforced
-not-wf-sa-096: M2: well-formedness not yet enforced
-not-wf-sa-097: M2: well-formedness not yet enforced
-not-wf-sa-098: M2: well-formedness not yet enforced
-not-wf-sa-099: M2: well-formedness not yet enforced
-not-wf-sa-100: M2: well-formedness not yet enforced
-not-wf-sa-101: M2: well-formedness not yet enforced
-not-wf-sa-102: M2: well-formedness not yet enforced
-not-wf-sa-147: M2: well-formedness not yet enforced
-not-wf-sa-148: M2: well-formedness not yet enforced
-not-wf-sa-150: M2: well-formedness not yet enforced
 not-wf-sa-151: M2: well-formedness not yet enforced
-not-wf-sa-152: M2: well-formedness not yet enforced
-not-wf-sa-154: M2: well-formedness not yet enforced
-not-wf-sa-155: M2: well-formedness not yet enforced
-not-wf-sa-156: M2: well-formedness not yet enforced
-not-wf-sa-157: M2: well-formedness not yet enforced
 not-wf-sa-171: M2: well-formedness not yet enforced
 not-wf-sa-172: M2: well-formedness not yet enforced
 not-wf-sa-174: M2: well-formedness not yet enforced
@@ -294,12 +277,7 @@ attr14: M2/M3: not yet parsed
 attr15: M2/M3: not yet parsed
 attr16: M2/M3: not yet parsed
 empty: M2/M3: not yet parsed
-encoding01: M2: well-formedness not yet enforced
-encoding02: M2: well-formedness not yet enforced
-encoding03: M2: well-formedness not yet enforced
 encoding04: M2: well-formedness not yet enforced
-encoding05: M2: well-formedness not yet enforced
-encoding06: M2: well-formedness not yet enforced
 o-p01pass2: M2/M3: not yet parsed
 o-p06pass1: M2/M3: not yet parsed
 o-p07pass1: M2/M3: not yet parsed
@@ -355,25 +333,8 @@ o-p66pass1: M2/M3: not yet parsed
 o-p74pass1: M2/M3: not yet parsed
 o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
-o-p01fail1: M2: well-formedness not yet enforced
-o-p01fail2: M2: well-formedness not yet enforced
-o-p16fail1: M2: well-formedness not yet enforced
 o-p16fail3: M2: well-formedness not yet enforced
-o-p22fail1: M2: well-formedness not yet enforced
-o-p23fail1: M2: well-formedness not yet enforced
-o-p23fail2: M2: well-formedness not yet enforced
-o-p23fail3: M2: well-formedness not yet enforced
 o-p23fail4: M2: well-formedness not yet enforced
-o-p24fail1: M2: well-formedness not yet enforced
-o-p24fail2: M2: well-formedness not yet enforced
-o-p25fail1: M2: well-formedness not yet enforced
-o-p26fail1: M2: well-formedness not yet enforced
-o-p26fail2: M2: well-formedness not yet enforced
-o-p32fail1: M2: well-formedness not yet enforced
-o-p32fail2: M2: well-formedness not yet enforced
-o-p32fail3: M2: well-formedness not yet enforced
-o-p32fail4: M2: well-formedness not yet enforced
-o-p32fail5: M2: well-formedness not yet enforced
 o-p40fail1: M2: well-formedness not yet enforced
 o-p44fail4: M2: well-formedness not yet enforced
 ibm-invalid-P28-ibm28i01.xml: M2/M3: not yet parsed
