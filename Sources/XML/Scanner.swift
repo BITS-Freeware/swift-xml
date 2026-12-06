@@ -185,6 +185,10 @@ public struct Scanner {
                                       byteOffset: byteOffset, message: "-- not allowed inside comment")
             }
             if let c = peek() {
+                guard Productions.isChar(c) else {
+                    throw XMLParserError(code: .badChar, line: line, column: column,
+                                          byteOffset: byteOffset, message: "illegal character in comment")
+                }
                 content.unicodeScalars.append(xmlScalar(c))
             }
             advance()
@@ -212,6 +216,11 @@ public struct Scanner {
             throw XMLParserError(code: .badPI, line: line, column: column,
                                   byteOffset: byteOffset, message: "PI target must not be empty")
         }
+        // The target must be a legal Name.
+        guard Productions.isName(target) else {
+            throw XMLParserError(code: .badName, line: line, column: column,
+                                  byteOffset: byteOffset, message: "PI target is not a legal Name")
+        }
         // The target `xml` (any case) is reserved and may not be a PI target.
         if target.lowercased() == "xml" {
             throw XMLParserError(code: .badPI, line: line, column: column,
@@ -233,6 +242,10 @@ public struct Scanner {
                 return (target, text)
             }
             if let c = peek() {
+                guard Productions.isChar(c) else {
+                    throw XMLParserError(code: .badChar, line: line, column: column,
+                                          byteOffset: byteOffset, message: "illegal character in processing instruction")
+                }
                 text.unicodeScalars.append(xmlScalar(c))
             }
             advance()
@@ -359,17 +372,14 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "space required after <?xml")
         }
         skipWhitespace()
-        var seenVersion = false
-        var seenEncoding = false
-        var seenStandalone = false
+        // State: 0=before version, 1=after version, 2=after encoding, 3=after standalone
+        var state = 0
         var first = true
         while true {
             if matches([0x3F, 0x3E]) {
                 consume(2)
                 break
             }
-            // A space is required between pseudo-attributes (not before the
-            // first one and not around `=`).
             if !first {
                 guard let ws = peek(), ws == 0x20 || ws == 0x09 || ws == 0x0A || ws == 0x0D else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
@@ -417,7 +427,7 @@ public struct Scanner {
             advance()
             switch name {
             case "version":
-                guard !seenVersion, !seenEncoding, !seenStandalone else {
+                guard state == 0 else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                           byteOffset: byteOffset, message: "version must come first in XML declaration")
                 }
@@ -425,9 +435,9 @@ public struct Scanner {
                     throw XMLParserError(code: .badName, line: line, column: column,
                                           byteOffset: byteOffset, message: "illegal version number")
                 }
-                seenVersion = true
+                state = 1
             case "encoding":
-                guard !seenEncoding, seenVersion else {
+                guard state == 1 else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                           byteOffset: byteOffset, message: "encoding must come after version in XML declaration")
                 }
@@ -435,23 +445,23 @@ public struct Scanner {
                     throw XMLParserError(code: .badName, line: line, column: column,
                                           byteOffset: byteOffset, message: "illegal encoding name")
                 }
-                seenEncoding = true
+                state = 2
             case "standalone":
-                guard !seenStandalone, seenVersion else {
+                guard state == 1 || state == 2 else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
-                                          byteOffset: byteOffset, message: "standalone must come after version in XML declaration")
+                                          byteOffset: byteOffset, message: "standalone must come after encoding in XML declaration")
                 }
                 guard value == "yes" || value == "no" else {
                     throw XMLParserError(code: .badName, line: line, column: column,
                                           byteOffset: byteOffset, message: "standalone must be yes or no")
                 }
-                seenStandalone = true
+                state = 3
             default:
                 throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                       byteOffset: byteOffset, message: "illegal pseudo-attribute \(name) in XML declaration")
             }
         }
-        guard seenVersion else {
+        guard state >= 1 else {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "version required in XML declaration")
         }

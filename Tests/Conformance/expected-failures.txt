@@ -1,8 +1,4 @@
-not-wf-sa-031: M2: well-formedness not yet enforced
-not-wf-sa-032: M2: well-formedness not yet enforced
 not-wf-sa-151: M2: well-formedness not yet enforced
-not-wf-sa-171: M2: well-formedness not yet enforced
-not-wf-sa-172: M2: well-formedness not yet enforced
 not-wf-sa-174: M2: well-formedness not yet enforced
 invalid--002: M2/M3: not yet parsed
 invalid--005: M2/M3: not yet parsed
@@ -333,8 +329,6 @@ o-p66pass1: M2/M3: not yet parsed
 o-p74pass1: M2/M3: not yet parsed
 o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
-o-p16fail3: M2: well-formedness not yet enforced
-o-p23fail4: M2: well-formedness not yet enforced
 o-p40fail1: M2: well-formedness not yet enforced
 o-p44fail4: M2: well-formedness not yet enforced
 ibm-invalid-P28-ibm28i01.xml: M2/M3: not yet parsed
