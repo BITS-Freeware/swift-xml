@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (elements, attributes and well-formedness) — in progress.
-- **Last done:** M2 well-formedness hardening (2026-12-05): conformance gate scoped to XML 1.0 + NS 1.0 (ADR 0003, 2312 in-scope cases); `isChar` validation in text and attribute values; literal `]]>` rejected in text; gate now runs the real parser (moved `RealParser` into the library, shared by CLI and test). Conformance 1359/2312 (not-wf 1260/1326); 953 expected failures, harness consistent. 41 of the 93 in-scope XML 1.0 non-DTD not-wf cases now correctly rejected.
-- **Next step:** M2 — reject the remaining 52 in-scope XML 1.0 non-DTD not-wf cases (XML declaration ordering/whitespace, quote matching, attribute whitespace, reserved `xml` PI target, BOM/encoding mismatch).
+- **Last done:** M2 XML declaration parsing (2026-12-05): `readXMLDecl` validates version (1.0), encoding and standalone pseudo-attributes, allowing the whitespace the spec permits around pseudo-attributes and `=`; a `<?xml ...?>` PI not at byte 0 is rejected (reserved `xml` target). Conformance 1398/2312 (not-wf 1299/1326); 914 expected failures, harness consistent. 39 more not-wf cases now correctly rejected.
+- **Next step:** M2 — reject the remaining 27 in-scope XML 1.0 non-DTD not-wf cases (quote matching, attribute whitespace, BOM/encoding mismatch).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
