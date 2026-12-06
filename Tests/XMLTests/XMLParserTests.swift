@@ -305,6 +305,89 @@ struct ParserXMLDeclTests {
     }
 }
 
+@Suite("XMLParser: namespace well-formedness boundary")
+struct ParserNS10BoundaryTests {
+    // The conformance suite marks these documents `invalid` (well-formed), so
+    // a non-validating processor must parse them. These pin the line between
+    // namespace *well-formedness* (rejected) and namespace *processing*
+    // (parsed) that the suite draws.
+
+    // rmt-ns10-021: empty default namespace URI is legal (unbinding).
+    @Test func emptyDefaultNamespaceURIIsWellFormed() throws {
+        let ev = try events("<foo xmlns=\"http://example.org/ns\"><foo xmlns=\"\"/></foo>")
+        #expect(ev.count == 4)
+    }
+
+    // rmt-ns10-028: declaring the xml prefix with its correct reserved URI.
+    @Test func xmlPrefixDeclaredWithCorrectURIIsWellFormed() throws {
+        let ev = try events("<foo xmlns:xml=\"http://www.w3.org/XML/1998/namespace\"/>")
+        #expect(ev.count == 2)
+    }
+
+    // rmt-ns10-039: two attributes with the same local name but different
+    // prefixes (hence different expanded names) is well-formed.
+    @Test func sameLocalNameDifferentPrefixesIsWellFormed() throws {
+        let ev = try events(
+            "<foo xmlns:a=\"http://example.org/~wilbur\" "
+            + "xmlns:b=\"http://example.org/~kipper\" "
+            + "xmlns=\"http://example.org/~wilbur\">"
+            + "<b:bar a:attr=\"1\" attr=\"2\"/></foo>")
+        #expect(ev.count == 4)
+    }
+
+    // rmt-ns10-040: same as 039 with the element in the default namespace.
+    @Test func sameLocalNameDifferentPrefixesDefaultNSIsWellFormed() throws {
+        let ev = try events(
+            "<foo xmlns:a=\"http://example.org/~wilbur\" "
+            + "xmlns=\"http://example.org/~wilbur\">"
+            + "<bar a:attr=\"1\" attr=\"2\"/></foo>")
+        #expect(ev.count == 4)
+    }
+
+    // rmt-ns10-029: declaring the xml prefix with a non-reserved URI is not
+    // well-formed.
+    @Test func xmlPrefixDeclaredWithWrongURIIsNotWellFormed() {
+        #expect(errorCode("<foo xmlns:xml=\"http://example.org/namespace\"/>") != nil)
+    }
+
+    // rmt-ns10-030: binding another prefix to the reserved xml namespace URI
+    // is not well-formed.
+    @Test func otherPrefixBoundToXMLNamespaceIsNotWellFormed() {
+        #expect(errorCode("<foo xmlns:yml=\"http://www.w3.org/XML/1998/namespace\"/>") != nil)
+    }
+
+    // rmt-ns10-033: binding another prefix to the reserved xmlns namespace
+    // URI is not well-formed.
+    @Test func otherPrefixBoundToXMLNSNamespaceIsNotWellFormed() {
+        #expect(errorCode("<foo xmlns:ymlns=\"http://www.w3.org/2000/xmlns/\"/>") != nil)
+    }
+
+    // rmt-ns10-036: two *prefixed* attributes whose prefixes both bind to the
+    // same namespace share an expanded name — not well-formed.
+    @Test func twoPrefixedAttributesSameExpandedNameIsNotWellFormed() {
+        #expect(errorCode(
+            "<foo xmlns:a=\"http://example.org/~wilbur\" "
+            + "xmlns:b=\"http://example.org/~wilbur\">"
+            + "<bar a:attr=\"1\" b:attr=\"2\"/></foo>") != nil)
+    }
+
+    // rmt-ns10-025: an unbound element prefix is not well-formed.
+    @Test func unboundElementPrefixIsNotWellFormed() {
+        #expect(errorCode("<a:foo/>") != nil)
+    }
+
+    // rmt-ns10-026: an unbound attribute prefix is not well-formed.
+    @Test func unboundAttributePrefixIsNotWellFormed() {
+        #expect(errorCode("<foo a:attr=\"1\"/>") != nil)
+    }
+
+    // rmt-ns10-023: 1.1-style prefix unbinding (xmlns:a="") is not
+    // well-formed in XML 1.0.
+    @Test func onePointOneStyleUnbindingIsNotWellFormed() {
+        #expect(errorCode("<a:foo xmlns:a=\"http://example.org/ns\"><a:foo xmlns:a=\"\"/></a:foo>") != nil)
+    }
+}
+
 private extension String {
     func repeating(_ n: Int) -> String { String(repeating: self, count: n) }
 }
