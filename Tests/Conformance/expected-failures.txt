@@ -329,8 +329,6 @@ o-p66pass1: M2/M3: not yet parsed
 o-p74pass1: M2/M3: not yet parsed
 o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
-o-p40fail1: M2: well-formedness not yet enforced
-o-p44fail4: M2: well-formedness not yet enforced
 ibm-invalid-P28-ibm28i01.xml: M2/M3: not yet parsed
 ibm-invalid-P32-ibm32i01.xml: M2/M3: not yet parsed
 ibm-invalid-P32-ibm32i03.xml: M2/M3: not yet parsed

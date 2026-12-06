@@ -243,9 +243,22 @@ struct ParserWellFormednessTests {
     }
 
     @Test func doubleCloseBracketInTextIsFine() {
-        // ']]' without a following '>' is legal text.
+        // A ']]' that is not followed by '>' is legal in text.
         let ev = try! events("<a>x]]y</a>")
         #expect(ev.contains(.text("x]]y")))
+    }
+
+    @Test func whitespaceRequiredBetweenAttributes() {
+        // The Att production requires S+ between attributes; a name-start
+        // char directly after an attribute value is not well-formed.
+        #expect(errorCode("<a x=\"1\"y=\"2\"/>") == .unexpectedConstruct)
+        #expect(errorCode("<a x=\"1\"y=\"2\">z</a>") == .unexpectedConstruct)
+    }
+
+    @Test func whitespaceBetweenAttributesIsFine() throws {
+        // Whitespace between attributes is legal.
+        let ev = try events("<a x=\"1\" y=\"2\"/>")
+        #expect(ev.count == 2)
     }
 }
 

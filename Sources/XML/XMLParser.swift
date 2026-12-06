@@ -252,6 +252,13 @@ public final class XMLParser {
             scanner.skipWhitespace()
             let value = try readAttributeValue()
             attrs.append(XMLAttribute(name: attrName, value: value))
+            // Whitespace is required between attributes (S+ in the Att spec).
+            // The next token must be whitespace, `>` or `/`; a name-start char
+            // directly after an attribute value is not well-formed.
+            if let n = scanner.peek(), Productions.isNameStartChar(n) {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "whitespace required between attributes")
+            }
         }
         return (name, attrs, selfClosing)
     }
