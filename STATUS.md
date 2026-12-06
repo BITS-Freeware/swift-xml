@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (elements, attributes and well-formedness) — in progress.
-- **Last done:** M2 core (2026-12-05): pull parser emits element start/end with attributes, self-closing tags, comments and PIs in prolog and body; attribute value normalization; well-formedness checks (mismatched end tag, content after root, nesting/attribute limits); `XMLEvent` made `Equatable` via `XMLAttribute`. 28 new parser tests; 134 total, all passing.
-- **Next step:** M2 — verify the conformance suite moves off 0/2585 as valid cases start passing; then push/pull event APIs and the lightweight tree.
+- **Last done:** M2 well-formedness hardening (2026-12-05): conformance gate scoped to XML 1.0 + NS 1.0 (ADR 0003, 2312 in-scope cases); `isChar` validation in text and attribute values; literal `]]>` rejected in text; gate now runs the real parser (moved `RealParser` into the library, shared by CLI and test). Conformance 1359/2312 (not-wf 1260/1326); 953 expected failures, harness consistent. 41 of the 93 in-scope XML 1.0 non-DTD not-wf cases now correctly rejected.
+- **Next step:** M2 — reject the remaining 52 in-scope XML 1.0 non-DTD not-wf cases (XML declaration ordering/whitespace, quote matching, attribute whitespace, reserved `xml` PI target, BOM/encoding mismatch).
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
