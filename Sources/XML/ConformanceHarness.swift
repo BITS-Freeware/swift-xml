@@ -87,11 +87,21 @@ public struct ConformanceHarness {
         }
     }
 
-    /// Run every case in the catalog against `parser`.
+    /// Whether a case is part of the conformance gate. `swift-xml` parses
+    /// XML 1.0 and Namespaces in XML 1.0 only (see docs/decisions/0003), so
+    /// cases marked for XML 1.1 or NS 1.1 are out of scope and are not run.
+    /// A case is in scope when its `RECOMMENDATION` starts with `XML1.0` or
+    /// `NS1.0` (covering the errata variants).
+    public static func isInScope(_ c: ConformanceCase) -> Bool {
+        c.recommendation.hasPrefix("XML1.0") || c.recommendation.hasPrefix("NS1.0")
+    }
+
+    /// Run every in-scope case in the catalog against `parser`. Out-of-scope
+    /// cases (XML 1.1 / NS 1.1) are skipped entirely.
     public func run(parser: ConformanceParser) throws -> [ConformanceResult] {
         let cases = try catalog.load()
         var results: [ConformanceResult] = []
-        for c in cases {
+        for c in cases where ConformanceHarness.isInScope(c) {
             let expected = ConformanceHarness.expectedOutcome(for: c)
             guard let expected else {
                 results.append(ConformanceResult(
