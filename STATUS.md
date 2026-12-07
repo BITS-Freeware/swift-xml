@@ -27,6 +27,8 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 ## Log
 
+- 2026-12-07: M3 — 5th-edition scoping (edition-restricted cases excluded) + PI in internal subsets; expected-failures.txt refreshed (418 listed, 1584/2002 parse); harness OK.
+
 - 2026-12-05: repository set up with README, AGENTS, ROADMAP and STATUS.
 - 2026-12-05: M0 done — catalog loader, harness, runner, expected-failures list, CI; check.sh green locally (0/2585, as expected).
 - 2026-12-05: M1 done — error type, productions, encoding layer, scanner, and 106 unit tests (productions, encoding, scanner); check.sh green locally.
