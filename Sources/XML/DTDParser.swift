@@ -187,6 +187,11 @@ struct DTDParser {
         var model = ""
         if scanner.peek() == 0x28 { // '('
             model = try readContentModel()
+            let trimmed = model.trimmingCharacters(in: .whitespaces)
+            guard let first = trimmed.first, first != "*" && first != "+" && first != "?" else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "content model must not start with operator")
+            }
         } else {
             // EMPTY or ANY.
             while let c = scanner.peek() {
@@ -195,6 +200,10 @@ struct DTDParser {
                 scanner.advance()
             }
             model = model.trimmingCharacters(in: .whitespaces)
+            guard let first = model.first, first != "*" && first != "+" && first != "?" && first != "(" else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "content model must not start with operator")
+            }
         }
         guard scanner.peek() == 0x3E else { // '>'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
