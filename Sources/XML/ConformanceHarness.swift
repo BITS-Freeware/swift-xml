@@ -68,8 +68,13 @@ public struct RealParser: ConformanceParser {
         }
         let bytes = [UInt8](data)
         do {
+            // Resolve external subsets against the case's own directory so a
+            // relative SYSTEM id (e.g. "001.ent") finds its sibling file.
+            let dir = (path as NSString).deletingLastPathComponent
+            let base = FileManager.default.currentDirectoryPath + "/" + dir
             var config = XMLParserConfig()
             config.namespaceAware = c.namespaces
+            config.externalEntityResolver = FileResolver(base: base)
             let parser = try XMLParser(bytes: bytes, config: config)
             while try parser.next() != nil {}
             return .parsed

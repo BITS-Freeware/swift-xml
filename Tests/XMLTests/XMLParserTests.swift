@@ -177,8 +177,8 @@ struct ParserWellFormednessTests {
         #expect(errorCode("<a/>x") == .unexpectedConstruct)
     }
 
-    @Test func doctypeNotYetSupported() {
-        #expect(errorCode("<!DOCTYPE a><a/>") == .unexpectedConstruct)
+    @Test func doctypeIsSupported() {
+        #expect(errorCode("<!DOCTYPE a><a/>") == nil)
     }
 
     @Test func nestingDepthLimit() {

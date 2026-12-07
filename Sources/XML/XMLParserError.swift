@@ -39,6 +39,8 @@ public struct XMLParserError: Error, Equatable {
         case limitExceeded
         /// A construct was found where it is not allowed.
         case unexpectedConstruct
+        /// An external entity or DTD subset is malformed.
+        case badExternalEntity
     }
 
     public let code: Code

@@ -150,7 +150,6 @@ valid-not-sa-026: M2/M3: not yet parsed
 valid-not-sa-027: M2/M3: not yet parsed
 valid-not-sa-028: M2/M3: not yet parsed
 valid-not-sa-029: M2/M3: not yet parsed
-valid-not-sa-030: M2/M3: not yet parsed
 valid-not-sa-031: M2/M3: not yet parsed
 valid-ext-sa-001: M2/M3: not yet parsed
 valid-ext-sa-002: M2/M3: not yet parsed
@@ -282,10 +281,8 @@ o-p22pass5: M3: DOCTYPE/DTD not yet supported
 o-p22pass6: M2/M3: not yet parsed
 o-p28pass1: M2/M3: not yet parsed
 o-p28pass3: M3: DOCTYPE/DTD not yet supported
-o-p28pass4: M3: DOCTYPE/DTD not yet supported
 o-p28pass5: M3: DOCTYPE/DTD not yet supported
 o-p29pass1: M2/M3: not yet parsed
-o-p30pass1: M3: DOCTYPE/DTD not yet supported
 o-p30pass2: M3: DOCTYPE/DTD not yet supported
 o-p31pass1: M2/M3: not yet parsed
 o-p31pass2: M3: DOCTYPE/DTD not yet supported
@@ -306,10 +303,8 @@ o-p57pass1: M2/M3: not yet parsed
 o-p58pass1: M2/M3: not yet parsed
 o-p59pass1: M2/M3: not yet parsed
 o-p60pass1: M2/M3: not yet parsed
-o-p61pass1: M2/M3: not yet parsed
 o-p62pass1: M2/M3: not yet parsed
 o-p63pass1: M2/M3: not yet parsed
-o-p64pass1: M2/M3: not yet parsed
 o-p68pass1: M2/M3: not yet parsed
 o-p69pass1: M2/M3: not yet parsed
 o-p70pass1: M2/M3: not yet parsed
@@ -434,11 +429,8 @@ ibm-valid-P28-ibm28v01.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P28-ibm28v02.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P29-ibm29v01.xml: M2/M3: not yet parsed
 ibm-valid-P29-ibm29v02.xml: M2/M3: not yet parsed
-ibm-valid-P30-ibm30v01.xml: M3: DOCTYPE/DTD not yet supported
-ibm-valid-P30-ibm30v02.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P31-ibm31v01.xml: M2/M3: not yet parsed
 ibm-valid-P32-ibm32v01.xml: M2/M3: not yet parsed
-ibm-valid-P32-ibm32v02.xml: M2/M3: not yet parsed
 ibm-valid-P32-ibm32v03.xml: M2/M3: not yet parsed
 ibm-valid-P32-ibm32v04.xml: M2/M3: not yet parsed
 ibm-valid-P33-ibm33v01.xml: M2/M3: not yet parsed

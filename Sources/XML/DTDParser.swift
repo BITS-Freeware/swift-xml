@@ -1,0 +1,396 @@
+// DTDParser.swift
+// swift-xml
+//
+// Parses the DOCTYPE declaration and its internal subset, building a DTD
+// model that the parser uses to resolve general and parameter entities.
+// Content models are kept but not validated (non-validating processor).
+
+import Foundation
+
+/// A general entity declaration.
+struct EntityDecl {
+    let name: String
+    /// The entity kind.
+    let kind: Kind
+    /// The replacement text (internal entities only).
+    let value: String?
+    /// The system identifier (external entities only).
+    let systemId: String?
+    /// The public identifier (external entities only).
+    let publicId: String?
+
+    enum Kind {
+        case general
+        case parameter
+    }
+}
+
+/// An element declaration (content model kept, not validated).
+struct ElementDecl {
+    let name: String
+    let contentModel: String
+}
+
+/// An attribute declaration.
+struct AttributeDecl {
+    let elementName: String
+    let attrName: String
+    let type: String
+    /// The default value, if any.
+    let defaultValue: String?
+    /// The default kind: #IMPLIED, #REQUIRED, #FIXED, or a value.
+    let defaultKind: String
+}
+
+/// A notation declaration.
+struct NotationDecl {
+    let name: String
+    let systemId: String?
+    let publicId: String?
+}
+
+/// The parsed DTD (internal subset).
+struct DTD {
+    var entities: [String: EntityDecl] = [:]
+    var elements: [String: ElementDecl] = [:]
+    var attributes: [String: [AttributeDecl]] = [:]
+    var notations: [String: NotationDecl] = [:]
+
+    /// The root element name from the DOCTYPE, if any.
+    var rootName: String?
+}
+
+/// The external subset identifier of a DOCTYPE, if it has one.
+struct ExternalSubsetRef {
+    let systemId: String
+    let publicId: String?
+}
+
+/// Parses a DOCTYPE declaration and its internal subset.
+/// The scanner must be positioned at the `<!` of `<!DOCTYPE`.
+struct DTDParser {
+    var scanner: Scanner
+    let config: XMLParserConfig
+    /// The external subset identifier, if the DOCTYPE has one.
+    var externalSubset: ExternalSubsetRef?
+
+    init(scanner: Scanner, config: XMLParserConfig) {
+        self.scanner = scanner
+        self.config = config
+    }
+
+    /// Parse the DOCTYPE. Returns the DTD. The scanner is positioned just
+    /// after the closing `>` (or `]>`) of the DOCTYPE.
+    mutating func parse() throws -> DTD {
+        var dtd = DTD()
+        // We are at `<!DOCTYPE`. Consume `<!DOCTYPE`.
+        guard scanner.matches([0x3C, 0x21, 0x44, 0x4F, 0x43, 0x54, 0x59, 0x50, 0x45]) else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected <!DOCTYPE")
+        }
+        scanner.consume(9)
+        scanner.skipWhitespace()
+        // Root element name.
+        let rootName = try readName()
+        dtd.rootName = rootName
+        scanner.skipWhitespace()
+        // Optional external subset: SYSTEM or PUBLIC.
+        if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            let systemId = try readQuotedString()
+            externalSubset = ExternalSubsetRef(systemId: systemId, publicId: nil)
+            scanner.skipWhitespace()
+        } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            let publicId = try readQuotedString()
+            // WFC: PublicID cannot contain '[' (it delimits the internal subset).
+            if publicId.contains("[") {
+                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "public identifier must not contain [")
+            }
+            scanner.skipWhitespace()
+            let systemId = try readQuotedString()
+            externalSubset = ExternalSubsetRef(systemId: systemId, publicId: publicId)
+            scanner.skipWhitespace()
+        }
+        // Optional internal subset: [ ... ].
+        if let c = scanner.peek(), c == 0x5B { // '['
+            scanner.advance() // consume '['
+            try parseInternalSubset(&dtd)
+            guard scanner.peek() == 0x5D else { // ']'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "expected ] to close internal subset")
+            }
+            scanner.advance() // consume ']'
+        }
+        guard scanner.peek() == 0x3E else { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected > to close DOCTYPE")
+        }
+        scanner.advance() // consume '>'
+        return dtd
+    }
+
+    /// Parse the internal subset: a sequence of markup declarations.
+    private mutating func parseInternalSubset(_ dtd: inout DTD) throws {
+        while true {
+            // Skip whitespace and comments.
+            scanner.skipWhitespace()
+            if scanner.atEnd {
+                throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unterminated internal subset")
+            }
+            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                try scanner.skipComment()
+                continue
+            }
+            if scanner.matches([0x3C, 0x21, 0x5B]) { // '[' — not allowed in internal subset
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")
+            }
+            guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else { // '<' '!'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "expected markup declaration in internal subset")
+            }
+            // Determine which declaration.
+            if scanner.matches([0x3C, 0x21, 0x45, 0x4C, 0x45, 0x4D, 0x45, 0x4E, 0x54]) { // ELEMENT
+                try parseElementDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x41, 0x54, 0x54, 0x4C, 0x49, 0x53, 0x54]) { // ATTLIST
+                try parseAttlistDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x45, 0x4E, 0x54, 0x49, 0x54, 0x59]) { // ENTITY
+                try parseEntityDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
+                try parseNotationDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x5B]) { // '['
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")
+            } else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unknown markup declaration in internal subset")
+            }
+        }
+    }
+
+    // MARK: - Element declarations
+
+    private mutating func parseElementDecl(_ dtd: inout DTD) throws {
+        scanner.consume(9) // `<!ELEMENT`
+        scanner.skipWhitespace()
+        let name = try readName()
+        scanner.skipWhitespace()
+        // Content model: EMPTY, ANY, or a parenthesized model.
+        var model = ""
+        if scanner.peek() == 0x28 { // '('
+            model = try readContentModel()
+        } else {
+            // EMPTY or ANY.
+            while let c = scanner.peek() {
+                if c == 0x3E { break } // '>'
+                model.unicodeScalars.append(xmlScalar(c))
+                scanner.advance()
+            }
+            model = model.trimmingCharacters(in: .whitespaces)
+        }
+        guard scanner.peek() == 0x3E else { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected > in ELEMENT declaration")
+        }
+        scanner.advance()
+        dtd.elements[name] = ElementDecl(name: name, contentModel: model)
+    }
+
+    /// Read a parenthesized content model, handling nesting and operators.
+    private mutating func readContentModel() throws -> String {
+        var model = ""
+        var depth = 0
+        while let c = scanner.peek() {
+            if c == 0x28 { // '('
+                depth += 1
+            } else if c == 0x29 { // ')'
+                depth -= 1
+                if depth == 0 {
+                    scanner.advance()
+                    // Optional operator: *, +, ?.
+                    if let op = scanner.peek(), op == 0x2A || op == 0x2B || op == 0x3F { // '*', '+', '?'
+                        model.unicodeScalars.append(xmlScalar(op))
+                        scanner.advance()
+                    }
+                    break
+                }
+            } else if c == 0x3E && depth == 0 { // '>'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unterminated content model")
+            }
+            model.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
+        }
+        return model
+    }
+
+    // MARK: - ATTLIST declarations
+
+    private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
+        scanner.consume(8) // `<!ATTLIST`
+        scanner.skipWhitespace()
+        let elementName = try readName()
+        scanner.skipWhitespace()
+        var attrs: [AttributeDecl] = []
+        while true {
+            scanner.skipWhitespace()
+            guard let c = scanner.peek() else {
+                throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unterminated ATTLIST declaration")
+            }
+            if c == 0x3E { // '>'
+                scanner.advance()
+                break
+            }
+            let attrName = try readName()
+            scanner.skipWhitespace()
+            let type = try readName()
+            scanner.skipWhitespace()
+            // Default value: #IMPLIED, #REQUIRED, #FIXED "value", or "value".
+            var defaultKind = ""
+            var defaultValue: String? = nil
+            if scanner.peek() == 0x23 { // '#'
+                scanner.advance()
+                var kind = ""
+                while let k = scanner.peek() {
+                    if k == 0x20 || k == 0x09 || k == 0x0A || k == 0x0D || k == 0x3E { break }
+                    kind.unicodeScalars.append(xmlScalar(k))
+                    scanner.advance()
+                }
+                defaultKind = kind
+                scanner.skipWhitespace()
+                if kind == "FIXED" {
+                    defaultValue = try readQuotedString()
+                }
+            } else if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
+                defaultValue = try readQuotedString()
+                defaultKind = "default"
+            }
+            attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
+                                       type: type, defaultValue: defaultValue, defaultKind: defaultKind))
+        }
+        dtd.attributes[elementName] = attrs
+    }
+
+    // MARK: - Entity declarations
+
+    private mutating func parseEntityDecl(_ dtd: inout DTD) throws {
+        scanner.consume(8) // `<!ENTITY`
+        scanner.skipWhitespace()
+        // Parameter entity: %name.
+        var isParameter = false
+        if scanner.peek() == 0x25 { // '%'
+            isParameter = true
+            scanner.advance()
+        }
+        let name = try readName()
+        scanner.skipWhitespace()
+        // Value: internal (quoted) or external (SYSTEM/PUBLIC).
+        if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
+            let value = try readQuotedString()
+            let kind: EntityDecl.Kind = isParameter ? .parameter : .general
+            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+        } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            let systemId = try readQuotedString()
+            let kind: EntityDecl.Kind = isParameter ? .parameter : .general
+            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
+        } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            let publicId = try readQuotedString()
+            scanner.skipWhitespace()
+            let systemId = try readQuotedString()
+            let kind: EntityDecl.Kind = isParameter ? .parameter : .general
+            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
+        } else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected entity value or SYSTEM/PUBLIC")
+        }
+        guard scanner.peek() == 0x3E else { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected > in ENTITY declaration")
+        }
+        scanner.advance()
+    }
+
+    // MARK: - Notation declarations
+
+    private mutating func parseNotationDecl(_ dtd: inout DTD) throws {
+        scanner.consume(10) // `<!NOTATION`
+        scanner.skipWhitespace()
+        let name = try readName()
+        scanner.skipWhitespace()
+        var systemId: String? = nil
+        var publicId: String? = nil
+        if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            publicId = try readQuotedString()
+            scanner.skipWhitespace()
+            systemId = try readQuotedString()
+        } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
+            scanner.consume(6)
+            scanner.skipWhitespace()
+            systemId = try readQuotedString()
+        }
+        guard scanner.peek() == 0x3E else { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected > in NOTATION declaration")
+        }
+        scanner.advance()
+        dtd.notations[name] = NotationDecl(name: name, systemId: systemId, publicId: publicId)
+    }
+
+    // MARK: - Helpers
+
+    private mutating func readName() throws -> String {
+        guard let first = scanner.peek(), Productions.isNameStartChar(first) else {
+            throw XMLParserError(code: .badNameStart, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "invalid name in DTD")
+        }
+        var name = ""
+        while let c = scanner.peek() {
+            if name.isEmpty {
+                if !Productions.isNameStartChar(c) { break }
+            } else {
+                if !Productions.isNameChar(c) { break }
+            }
+            name.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
+        }
+        guard !name.isEmpty else {
+            throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "empty name in DTD")
+        }
+        return name
+    }
+
+    private mutating func readQuotedString() throws -> String {
+        guard let quote = scanner.peek(), quote == 0x22 || quote == 0x27 else { // '"' or '\''
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected quoted string in DTD")
+        }
+        scanner.advance()
+        var value = ""
+        while true {
+            guard let c = scanner.peek() else {
+                throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unterminated quoted string in DTD")
+            }
+            if c == quote {
+                scanner.advance()
+                break
+            }
+            value.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
+        }
+        return value
+    }
+}

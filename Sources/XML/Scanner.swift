@@ -121,6 +121,16 @@ public struct Scanner {
         }
     }
 
+    /// Adopt the position (index, line, column, byteOffset) of another
+    /// scanner over the same document. Used to hand a sub-scanner's progress
+    /// back to the main scanner (e.g. after parsing a DOCTYPE).
+    public mutating func adoptPosition(from other: Scanner) {
+        self.index = other.index
+        self.line = other.line
+        self.column = other.column
+        self.byteOffset = other.byteOffset
+    }
+
     /// Skip a comment: `<!-- ... -->`.
     /// The scanner must be positioned at the `<!` of `<!--`.
     public mutating func skipComment() throws {

@@ -22,19 +22,25 @@ public struct XMLParserConfig {
     /// Names (colons are legal NameChars) and no namespace well-formedness
     /// rules are enforced. Default `true`.
     public var namespaceAware: Bool
+    /// An opt-in resolver for external entities and external DTD subsets.
+    /// When `nil` (the default) external entities are never fetched and a
+    /// DOCTYPE with an external subset is rejected. Supply one to enable.
+    public var externalEntityResolver: (any ExternalEntityResolver)?
 
     public init(
         maxNestingDepth: Int = 1000,
         maxAttributes: Int = 1000,
         maxNameLength: Int = 256,
         maxDocumentSize: Int = 100_000_000,
-        namespaceAware: Bool = true
+        namespaceAware: Bool = true,
+        externalEntityResolver: (any ExternalEntityResolver)? = nil
     ) {
         self.maxNestingDepth = maxNestingDepth
         self.maxAttributes = maxAttributes
         self.maxNameLength = maxNameLength
         self.maxDocumentSize = maxDocumentSize
         self.namespaceAware = namespaceAware
+        self.externalEntityResolver = externalEntityResolver
     }
 }
 
@@ -49,6 +55,7 @@ public final class XMLParser {
     private var phase: Phase = .prolog
     private var started = false
     private var trailingChecked = false
+    private var dtd: DTD?
 
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
@@ -126,45 +133,95 @@ public final class XMLParser {
     }
 
     private func nextInProlog() throws -> XMLEvent? {
-        scanner.skipWhitespace()
-        if scanner.atEnd {
-            throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset, message: "no root element")
-        }
-        if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 {
-            if scanner.matches([0x3C, 0x21, 0x44, 0x4F, 0x43, 0x54, 0x59, 0x50, 0x45]) {
-                // DOCTYPE: not supported until M3.
-                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                      byteOffset: scanner.byteOffset, message: "DOCTYPE not yet supported (M3)")
+        var sawDoctype = false
+        while true {
+            scanner.skipWhitespace()
+            if scanner.atEnd {
+                throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "no root element")
             }
-            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
-                return try readComment()
-            }
-        }
-        if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x3F {
-            // A `<?xml ...?>` that is not at byte 0 is not a declaration; the
-            // target `xml` is reserved and such a PI is not well-formed.
-            if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
-                let after = scanner.peekAt(5)
-                if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D || after == 0x3F {
-                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset, message: "XML declaration not at start of document")
+            if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 {
+                if scanner.matches([0x3C, 0x21, 0x44, 0x4F, 0x43, 0x54, 0x59, 0x50, 0x45]) {
+                    // DOCTYPE: parse the declaration and its internal subset.
+                    // It emits no event; loop to the next prolog construct.
+                    if sawDoctype {
+                        throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset, message: "more than one DOCTYPE")
+                    }
+                    sawDoctype = true
+                    var dtdParser = DTDParser(scanner: scanner, config: config)
+                    let parsedDTD = try dtdParser.parse()
+                    // Hand the sub-scanner's progress back to the main scanner.
+                    scanner.adoptPosition(from: dtdParser.scanner)
+                    dtd = try parseExternalSubset(into: parsedDTD,
+                                                  ref: dtdParser.externalSubset)
+                    continue
+                }
+                if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
+                    return try readComment()
                 }
             }
-            return try readPI()
+            if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x3F {
+                // A `<?xml ...?>` that is not at byte 0 is not a declaration; the
+                // target `xml` is reserved and such a PI is not well-formed.
+                if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
+                    let after = scanner.peekAt(5)
+                    if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D || after == 0x3F {
+                        throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset, message: "XML declaration not at start of document")
+                    }
+                }
+                return try readPI()
+            }
+            // The root element start tag.
+            let tag = try readStartTag()
+            try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
+            if tag.selfClosing {
+                phase = .done
+                popNamespaceScope()
+                pending.append(.elementEnd(name: tag.name))
+            } else {
+                phase = .body
+                elementStack.append(tag.name)
+            }
+            return .elementStart(name: tag.name, attributes: tag.attributes)
         }
-        // The root element start tag.
-        let tag = try readStartTag()
-        try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
-        if tag.selfClosing {
-            phase = .done
-            popNamespaceScope()
-            pending.append(.elementEnd(name: tag.name))
-        } else {
-            phase = .body
-            elementStack.append(tag.name)
+    }
+
+    // MARK: - External subset
+
+    /// Parse the external DTD subset, if the DOCTYPE has one, and merge its
+    /// declarations into the internal-subset DTD. When no resolver is
+    /// configured a DOCTYPE with an external subset is rejected (safe default:
+    /// external entities are never fetched).
+    private func parseExternalSubset(into dtd: DTD,
+                                     ref: ExternalSubsetRef?) throws -> DTD {
+        guard let ref else { return dtd }
+        guard let resolver = config.externalEntityResolver else {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line,
+                                  column: scanner.column, byteOffset: scanner.byteOffset,
+                                  message: "external subset requires an externalEntityResolver")
         }
-        return .elementStart(name: tag.name, attributes: tag.attributes)
+        let bytes: [UInt8]
+        do {
+            bytes = try resolver.resolve(systemId: ref.systemId, publicId: ref.publicId)
+        } catch {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line,
+                                  column: scanner.column, byteOffset: scanner.byteOffset,
+                                  message: "could not resolve external subset: \(error)")
+        }
+        let encoding = try Encoding.detectValidated(from: bytes)
+        let doc = try encoding.decode(bytes)
+        let subScanner = Scanner(doc)
+        var subParser = ExternalSubsetParser(scanner: subScanner)
+        let subDTD = try subParser.parse()
+        // Merge the external subset's declarations into the internal DTD.
+        var merged = dtd
+        for (k, v) in subDTD.entities { merged.entities[k] = v }
+        for (k, v) in subDTD.elements { merged.elements[k] = v }
+        for (k, v) in subDTD.attributes { merged.attributes[k] = v }
+        for (k, v) in subDTD.notations { merged.notations[k] = v }
+        return merged
     }
 
     // MARK: - Body
@@ -449,6 +506,27 @@ public final class XMLParser {
 
     // MARK: - Entities and character references
 
+    /// Resolve a named entity to its replacement text. Predefined entities
+    /// and internal general entities declared in the DTD resolve; anything
+    /// else (undefined, or an external entity we do not fetch) is an error.
+    private func resolveNamedEntity(_ name: String) throws -> String {
+        switch name {
+        case "lt": return "<"
+        case "gt": return ">"
+        case "amp": return "&"
+        case "apos": return "'"
+        case "quot": return "\""
+        default:
+            guard let decl = dtd?.entities[name],
+                  case .general = decl.kind,
+                  let value = decl.value else {
+                throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "undefined entity \(name)")
+            }
+            return value
+        }
+    }
+
     /// Read an entity or character reference in a text or attribute context.
     /// Returns the resolved characters. Predefined entities and character
     /// references are resolved; any other entity reference is an error
@@ -476,16 +554,8 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
         scanner.advance() // consume ';'
-        switch name {
-        case "lt": return [0x3C]
-        case "gt": return [0x3E]
-        case "amp": return [0x26]
-        case "apos": return [0x27]
-        case "quot": return [0x22]
-        default:
-            throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset, message: "undefined entity \(name)")
-        }
+        let value = try resolveNamedEntity(name)
+        return value.unicodeScalars.map { $0.value }
     }
 
     /// Read an entity or character reference as a standalone event.
@@ -507,16 +577,7 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
         scanner.advance()
-        switch name {
-        case "lt": return .text("<")
-        case "gt": return .text(">")
-        case "amp": return .text("&")
-        case "apos": return .text("'")
-        case "quot": return .text("\"")
-        default:
-            throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset, message: "undefined entity \(name)")
-        }
+        return .text(try resolveNamedEntity(name))
     }
 
     // MARK: - Namespace well-formedness
