@@ -33,5 +33,6 @@ OK: consistent with expected-failures.txt (2585 listed)
 - 2026-12-05: M2 — encoding-declaration well-formedness (`detectValidated`), CDATA `Char` check, trailing-PI validation; 5 not-wf cases now pass (conformance 1411/2312, 901 expected failures); 158 unit tests pass.
 - 2026-12-07: M3 unquoted-default fix (2 stale entries removed).
 - 2026-12-07: M3 content-model-operator whitespace rejection (6 stale entries removed).
+- 2026-12-07: M3 internal entity value validation — bare % rejected, bare & rejected (numeric char refs and named entity refs allowed).
 - 2026-12-07: M3 internal-subset `]` fix — 258 newly-parseable cases re-evaluated; 157 stale entries removed, 101 added; 823 expected-failures, harness OK.
 - 2026-12-06: M2 done — namespace well-formedness for the 14 NS1.0 not-wf cases (QName syntax, reserved prefixes/URIs, unbound prefixes, 1.1-style unbinding, expanded-name attribute uniqueness, PI-target colon); `namespaceAware` flag; conformance 1425/2312, not-wf 1326/1326; 887 expected failures. All non-DTD not-wf rejected; no non-DTD valid cases exist (all 729 valid use a DOCTYPE = M3). M3 starts.
