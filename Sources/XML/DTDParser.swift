@@ -253,7 +253,7 @@ struct DTDParser {
     // MARK: - ATTLIST declarations
 
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
-        scanner.consume(8) // `<!ATTLIST`
+        scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
         let elementName = try readName()
         scanner.skipWhitespace()
