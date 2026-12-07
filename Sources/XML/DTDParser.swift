@@ -311,6 +311,34 @@ struct DTDParser {
         // Value: internal (quoted) or external (SYSTEM/PUBLIC).
         if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
             let value = try readQuotedString()
+            if value.contains("%") {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "internal entity value must not contain '%'")
+            }
+            // '&' is allowed only as an entity reference; bare '&' is not.
+            var i = value.startIndex
+            while i < value.endIndex {
+                if value[i] == "&" {
+                    let rest = value[value.index(after: i)...]
+                    if rest.hasPrefix("#") {
+                        // numeric char ref: digits, optional x, ending ';'
+                        var j = value.index(after: i)
+                        j = value.index(after: j) // skip '#'
+                        if rest.hasPrefix("#x") { j = value.index(after: j) }
+                        while j < value.endIndex && (value[j].isNumber || "abcdefABCDEF".contains(value[j])) { j = value.index(after: j) }
+                        if j >= value.endIndex || value[j] != ";" { throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "bare '&' in internal entity value") }
+                        i = value.index(after: j)
+                    } else {
+                        // named entity ref: letters/digits/./-/_ then ';'
+                        var j = value.index(after: i)
+                        while j < value.endIndex, !value[j].isWhitespace && value[j] != ";" { j = value.index(after: j) }
+                        if j >= value.endIndex || value[j] != ";" { throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "bare '&' in internal entity value") }
+                        i = value.index(after: j)
+                    }
+                } else { i = value.index(after: i) }
+            }
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM

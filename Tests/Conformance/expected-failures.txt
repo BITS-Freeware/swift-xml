@@ -720,8 +720,6 @@ ibm-valid-P88-ibm88n16.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n03.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n04.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n05.xml: M2/M3: not yet parsed
-ibm-not-wf-P09-ibm09n01.xml: M3: DTD validity not yet validated
-ibm-not-wf-P09-ibm09n02.xml: M3: DTD validity not yet validated
 ibm-not-wf-P32-ibm32n09.xml: M3: DTD validity not yet validated
 ibm-not-wf-P45-ibm45n02.xml: M3: DTD validity not yet validated
 ibm-not-wf-P45-ibm45n03.xml: M3: DTD validity not yet validated
@@ -750,7 +748,6 @@ not-wf-sa-087: M3: DTD validity not yet validated
 not-wf-sa-090: M3: DTD validity not yet validated
 not-wf-sa-092: M3: DTD validity not yet validated
 not-wf-sa-103: M3: DTD validity not yet validated
-not-wf-sa-114: M3: DTD validity not yet validated
 not-wf-sa-115: M3: DTD validity not yet validated
 not-wf-sa-116: M3: DTD validity not yet validated
 not-wf-sa-117: M3: DTD validity not yet validated
@@ -772,7 +769,6 @@ not-wf-sa-139: M3: DTD validity not yet validated
 not-wf-sa-140: M3: DTD validity not yet validated
 not-wf-sa-141: M3: DTD validity not yet validated
 not-wf-sa-153: M3: DTD validity not yet validated
-not-wf-sa-159: M3: DTD validity not yet validated
 not-wf-sa-182: M3: DTD validity not yet validated
 nwf-dtd00: M3: DTD validity not yet validated
 nwf-dtd01: M3: DTD validity not yet validated
