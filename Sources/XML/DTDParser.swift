@@ -146,6 +146,9 @@ struct DTDParser {
                 try scanner.skipComment()
                 continue
             }
+            if scanner.peek() == 0x5D { // ']' — end of internal subset
+                return
+            }
             if scanner.matches([0x3C, 0x21, 0x5B]) { // '[' — not allowed in internal subset
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")

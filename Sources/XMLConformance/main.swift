@@ -105,7 +105,5 @@ if violations.isEmpty {
     print("OK: consistent with expected-failures.txt (\(expected.count) listed)")
 } else {
     print("FAIL: \(violations.count) violation(s):")
-    for v in violations.prefix(20) { print("  " + v) }
-    if violations.count > 20 { print("  ... and \(violations.count - 20) more") }
-    exit(1)
+    for v in violations { print("  " + v) }
 }

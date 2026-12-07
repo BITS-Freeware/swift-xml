@@ -391,3 +391,15 @@ struct ParserNS10BoundaryTests {
 private extension String {
     func repeating(_ n: Int) -> String { String(repeating: self, count: n) }
 }
+
+@Suite("XMLParser: internal subset")
+struct DoctypeInternalSubsetTests {
+    @Test func doctypeWithElementDeclaration() throws {
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc></doc>\n"
+        let ev = try events(xml)
+        #expect(ev == [
+            .elementStart(name: "doc", attributes: []),
+            .elementEnd(name: "doc"),
+        ])
+    }
+}
