@@ -720,9 +720,6 @@ ibm-valid-P88-ibm88n16.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n03.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n04.xml: M2/M3: not yet parsed
 ibm-valid-P89-ibm89n05.xml: M2/M3: not yet parsed
-content01: M3: DTD validity not yet validated
-content02: M3: DTD validity not yet validated
-content03: M3: DTD validity not yet validated
 ibm-not-wf-P09-ibm09n01.xml: M3: DTD validity not yet validated
 ibm-not-wf-P09-ibm09n02.xml: M3: DTD validity not yet validated
 ibm-not-wf-P32-ibm32n09.xml: M3: DTD validity not yet validated
@@ -767,7 +764,6 @@ not-wf-sa-127: M3: DTD validity not yet validated
 not-wf-sa-128: M3: DTD validity not yet validated
 not-wf-sa-129: M3: DTD validity not yet validated
 not-wf-sa-132: M3: DTD validity not yet validated
-not-wf-sa-133: M3: DTD validity not yet validated
 not-wf-sa-135: M3: DTD validity not yet validated
 not-wf-sa-136: M3: DTD validity not yet validated
 not-wf-sa-137: M3: DTD validity not yet validated
@@ -786,8 +782,6 @@ o-p46fail1: M3: DTD validity not yet validated
 o-p46fail6: M3: DTD validity not yet validated
 o-p47fail1: M3: DTD validity not yet validated
 o-p47fail3: M3: DTD validity not yet validated
-o-p48fail1: M3: DTD validity not yet validated
-o-p48fail2: M3: DTD validity not yet validated
 o-p51fail1: M3: DTD validity not yet validated
 o-p51fail2: M3: DTD validity not yet validated
 o-p51fail3: M3: DTD validity not yet validated

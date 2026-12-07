@@ -394,6 +394,11 @@ private extension String {
 
 @Suite("XMLParser: internal subset")
 struct DoctypeInternalSubsetTests {
+    @Test func contentModelWhitespaceBeforeOperatorIsRejected() throws {
+        let xml = "<!DOCTYPE root [\n<!ELEMENT root ((root) *)>\n]>\n<root/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func doctypeWithElementDeclaration() throws {
         let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc></doc>\n"
         let ev = try events(xml)

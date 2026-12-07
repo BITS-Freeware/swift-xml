@@ -215,16 +215,25 @@ struct DTDParser {
                 depth -= 1
                 if depth == 0 {
                     scanner.advance()
-                    // Optional operator: *, +, ?.
+                    // Optional operator must immediately follow ')' with no whitespace.
                     if let op = scanner.peek(), op == 0x2A || op == 0x2B || op == 0x3F { // '*', '+', '?'
                         model.unicodeScalars.append(xmlScalar(op))
                         scanner.advance()
+                    } else if let ws = scanner.peek(), ws == 0x20 || ws == 0x09 || ws == 0x0A || ws == 0x0D {
+                        throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset, message: "whitespace before content-model operator")
                     }
                     break
                 }
             } else if c == 0x3E && depth == 0 { // '>'
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unterminated content model")
+            } else if c == 0x2A || c == 0x2B || c == 0x3F { // '*', '+', '?'
+                // Operator must immediately follow the atom/group with no whitespace.
+                if let last = model.last, last == " " || last == "\t" || last == "\n" || last == "\r" {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "whitespace before content-model operator")
+                }
             }
             model.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
