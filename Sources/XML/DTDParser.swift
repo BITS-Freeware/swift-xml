@@ -273,6 +273,12 @@ struct DTDParser {
             } else if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
                 defaultValue = try readQuotedString()
                 defaultKind = "default"
+            } else if scanner.peek() == 0x3E { // '>' — no default
+                // defaultKind stays ""
+            } else {
+                // A default value that isn't quoted (e.g. `v1`) is a well-formedness error.
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "attribute default value must be quoted")
             }
             attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))

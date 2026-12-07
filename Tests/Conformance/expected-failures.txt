@@ -742,7 +742,6 @@ ibm-not-wf-P47-ibm47n05.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n01.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 ibm-not-wf-P53-ibm53n03.xml: M3: DTD validity not yet validated
-not-wf-sa-059: M3: DTD validity not yet validated
 not-wf-sa-061: M3: DTD validity not yet validated
 not-wf-sa-062: M3: DTD validity not yet validated
 not-wf-sa-071: M3: DTD validity not yet validated
@@ -799,7 +798,6 @@ o-p51fail7: M3: DTD validity not yet validated
 o-p52fail1: M3: DTD validity not yet validated
 o-p52fail2: M3: DTD validity not yet validated
 o-p53fail3: M3: DTD validity not yet validated
-o-p58fail6: M3: DTD validity not yet validated
 o-p71fail1: M3: DTD validity not yet validated
 o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
