@@ -146,6 +146,10 @@ struct DTDParser {
                 try scanner.skipComment()
                 continue
             }
+            if scanner.matches([0x3C, 0x3F]) { // PI is allowed in internal subsets
+                _ = try scanner.readPI() // validated, discarded
+                continue
+            }
             if scanner.peek() == 0x5D { // ']' — end of internal subset
                 return
             }

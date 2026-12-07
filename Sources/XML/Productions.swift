@@ -66,9 +66,7 @@ public enum Productions {
             return true
         case 0x3001...0xD7FF:
             return true
-        case 0xF900...0xFDCF:
-            return true
-        case 0xFDF0...0xFFFD:
+        case 0xF900...0xFDCF, 0xFDF0...0xFFFD:
             return true
         case 0x10000...0xEFFFF:
             return true

@@ -123,9 +123,16 @@ public struct ConformanceHarness {
     /// XML 1.0 and Namespaces in XML 1.0 only (see docs/decisions/0003), so
     /// cases marked for XML 1.1 or NS 1.1 are out of scope and are not run.
     /// A case is in scope when its `RECOMMENDATION` starts with `XML1.0` or
-    /// `NS1.0` (covering the errata variants).
+    /// `NS1.0` (covering the errata variants). Cases restricted to editions 1-4
+    /// (`EDITION="1 2 3 4"`) are out of scope: swift-xml implements the 5th
+    /// edition, which legalises the characters those cases test.
     public static func isInScope(_ c: ConformanceCase) -> Bool {
-        c.recommendation.hasPrefix("XML1.0") || c.recommendation.hasPrefix("NS1.0")
+        guard c.recommendation.hasPrefix("XML1.0") || c.recommendation.hasPrefix("NS1.0") else { return false }
+        if let edition = c.edition {
+            let editions = edition.split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
+            if !editions.contains("5") { return false }
+        }
+        return true
     }
 
     /// Run every in-scope case in the catalog against `parser`. Out-of-scope
