@@ -327,7 +327,7 @@ public struct Scanner {
         }
         consume(2)
         let hex: Bool
-        if let c = peek(), c == 0x78 || c == 0x58 { // 'x' or 'X'
+        if let c = peek(), c == 0x78 { // 'x'
             hex = true
             advance()
         } else {
@@ -360,9 +360,15 @@ public struct Scanner {
             throw XMLParserError(code: .badCharRef, line: line, column: column,
                                   byteOffset: byteOffset, message: "no digits in character reference")
         }
+        let base = hex ? 16 : 10
+        let maxValue: UInt32 = 0x10FFFF
         var value: UInt32 = 0
         for d in digits {
-            value = value * (hex ? 16 : 10) + d
+            guard value <= (maxValue - UInt32(d)) / UInt32(base) else {
+                throw XMLParserError(code: .badCharRef, line: line, column: column,
+                                      byteOffset: byteOffset, message: "character reference out of range")
+            }
+            value = value * UInt32(base) + d
         }
         guard Productions.isChar(value) else {
             throw XMLParserError(code: .badCharRef, line: line, column: column,

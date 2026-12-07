@@ -2,16 +2,6 @@ invalid--002: M2/M3: not yet parsed
 invalid--005: M2/M3: not yet parsed
 invalid--006: M2/M3: not yet parsed
 invalid-not-sa-022: M2/M3: not yet parsed
-valid-sa-007: M2/M3: not yet parsed
-valid-sa-009: M2/M3: not yet parsed
-valid-sa-041: M2/M3: not yet parsed
-valid-sa-042: M2/M3: not yet parsed
-valid-sa-056: M2/M3: not yet parsed
-valid-sa-060: M2/M3: not yet parsed
-valid-sa-061: M2/M3: not yet parsed
-valid-sa-062: M2/M3: not yet parsed
-valid-sa-064: M2/M3: not yet parsed
-valid-sa-067: M2/M3: not yet parsed
 valid-sa-069: M2/M3: not yet parsed
 valid-sa-070: M2/M3: not yet parsed
 valid-sa-076: M2/M3: not yet parsed
@@ -23,12 +13,6 @@ valid-sa-090: M2/M3: not yet parsed
 valid-sa-091: M2/M3: not yet parsed
 valid-sa-094: M3: DOCTYPE/DTD not yet supported
 valid-sa-097: M2/M3: not yet parsed
-valid-sa-102: M2/M3: not yet parsed
-valid-sa-103: M2/M3: not yet parsed
-valid-sa-105: M2/M3: not yet parsed
-valid-sa-106: M2/M3: not yet parsed
-valid-sa-107: M2/M3: not yet parsed
-valid-sa-111: M2/M3: not yet parsed
 valid-not-sa-003: M2/M3: not yet parsed
 valid-not-sa-004: M2/M3: not yet parsed
 valid-not-sa-005: M2/M3: not yet parsed
@@ -146,7 +130,6 @@ o-p28pass5: M3: DOCTYPE/DTD not yet supported
 o-p29pass1: M2/M3: not yet parsed
 o-p30pass2: M3: DOCTYPE/DTD not yet supported
 o-p31pass2: M3: DOCTYPE/DTD not yet supported
-o-p43pass1: M2/M3: not yet parsed
 o-p47pass1: M2/M3: not yet parsed
 o-p54pass1: M2/M3: not yet parsed
 o-p57pass1: M2/M3: not yet parsed
@@ -154,16 +137,12 @@ o-p58pass1: M2/M3: not yet parsed
 o-p59pass1: M2/M3: not yet parsed
 o-p62pass1: M2/M3: not yet parsed
 o-p63pass1: M2/M3: not yet parsed
-o-p68pass1: M2/M3: not yet parsed
 o-p69pass1: M2/M3: not yet parsed
 o-p70pass1: M2/M3: not yet parsed
 o-p71pass1: M2/M3: not yet parsed
 o-p72pass1: M2/M3: not yet parsed
 o-p73pass1: M2/M3: not yet parsed
 o-p76pass1: M2/M3: not yet parsed
-o-p10pass1: M2/M3: not yet parsed
-o-p14pass1: M2/M3: not yet parsed
-o-p66pass1: M2/M3: not yet parsed
 o-p74pass1: M2/M3: not yet parsed
 o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
@@ -193,8 +172,6 @@ ibm-invalid-P60-ibm60i03.xml: M2/M3: not yet parsed
 ibm-invalid-P76-ibm76i01.xml: M2/M3: not yet parsed
 ibm-valid-P09-ibm09v03.xml: M2/M3: not yet parsed
 ibm-valid-P09-ibm09v05.xml: M2/M3: not yet parsed
-ibm-valid-P10-ibm10v07.xml: M2/M3: not yet parsed
-ibm-valid-P10-ibm10v08.xml: M2/M3: not yet parsed
 ibm-valid-P11-ibm11v03.xml: M2/M3: not yet parsed
 ibm-valid-P11-ibm11v04.xml: M2/M3: not yet parsed
 ibm-valid-P12-ibm12v01.xml: M2/M3: not yet parsed
@@ -202,7 +179,6 @@ ibm-valid-P12-ibm12v02.xml: M2/M3: not yet parsed
 ibm-valid-P12-ibm12v03.xml: M2/M3: not yet parsed
 ibm-valid-P12-ibm12v04.xml: M2/M3: not yet parsed
 ibm-valid-P13-ibm13v01.xml: M2/M3: not yet parsed
-ibm-valid-P14-ibm14v02.xml: M2/M3: not yet parsed
 ibm-valid-P28-ibm28v02.xml: M3: DOCTYPE/DTD not yet supported
 ibm-valid-P29-ibm29v02.xml: M2/M3: not yet parsed
 ibm-valid-P31-ibm31v01.xml: M2/M3: not yet parsed
@@ -248,8 +224,6 @@ ibm-valid-P64-ibm64v02.xml: M2/M3: not yet parsed
 ibm-valid-P64-ibm64v03.xml: M2/M3: not yet parsed
 ibm-valid-P65-ibm65v01.xml: M2/M3: not yet parsed
 ibm-valid-P65-ibm65v02.xml: M2/M3: not yet parsed
-ibm-valid-P66-ibm66v01.xml: M2/M3: not yet parsed
-ibm-valid-P67-ibm67v01.xml: M2/M3: not yet parsed
 ibm-valid-P68-ibm68v01.xml: M2/M3: not yet parsed
 ibm-valid-P68-ibm68v02.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
@@ -263,11 +237,8 @@ rmt-e2e-2b: M2/M3: not yet parsed
 rmt-e2e-9a: M2/M3: not yet parsed
 rmt-e2e-9b: M2/M3: not yet parsed
 rmt-e2e-14: M2/M3: not yet parsed
-rmt-e2e-15g: M2/M3: not yet parsed
 rmt-e2e-18: M2/M3: not yet parsed
 rmt-e2e-19: M2/M3: not yet parsed
-rmt-e2e-20: M2/M3: not yet parsed
-rmt-e2e-24: M2/M3: not yet parsed
 rmt-e2e-36: M2/M3: not yet parsed
 rmt-e2e-50: M2/M3: not yet parsed
 rmt-e2e-57: M2: well-formedness not yet enforced

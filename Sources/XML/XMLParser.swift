@@ -537,7 +537,6 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "expected &")
         }
         if scanner.matches([0x26, 0x23]) { // '&#'
-            scanner.advance() // consume '&'
             let v = try scanner.readCharRef()
             return [v]
         }
@@ -561,7 +560,6 @@ public final class XMLParser {
     /// Read an entity or character reference as a standalone event.
     private func readEntityOrCharRef() throws -> XMLEvent {
         if scanner.matches([0x26, 0x23]) {
-            scanner.advance()
             let v = try scanner.readCharRef()
             return .charRef(v)
         }
