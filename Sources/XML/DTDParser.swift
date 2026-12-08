@@ -103,7 +103,12 @@ struct DTDParser {
             scanner.skipWhitespace()
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
+            let before = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == before {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "whitespace required after PUBLIC")
+            }
             let publicId = try readQuotedString()
             let (pub, sys) = try readPublicSystemPair(publicId: publicId)
             externalSubset = ExternalSubsetRef(systemId: sys, publicId: pub)
@@ -255,6 +260,10 @@ struct DTDParser {
             }
             if scanner.peek() == 0x5D { // ']' — end of internal subset
                 return
+            }
+            if scanner.peek() == 0x25 { // '%' parameter-entity reference
+                try expandParameterEntityInlineInternal(&dtd, depth: 0)
+                continue
             }
             if scanner.matches([0x3C, 0x21, 0x5B]) { // '[' — not allowed in internal subset
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
@@ -550,6 +559,58 @@ struct DTDParser {
         }
         scanner.advance()
         dtd.notations[name] = NotationDecl(name: name, systemId: systemId, publicId: publicId)
+    }
+
+    // MARK: - Parameter-entity expansion in the internal subset
+
+    private mutating func expandParameterEntityInlineInternal(_ dtd: inout DTD, depth: Int) throws {
+        guard depth < 100 else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "parameter entity expansion too deep")
+        }
+        scanner.advance() // consume '%'
+        let peName = try readName()
+        guard scanner.peek() == 0x3B else { // ';'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "expected ; after parameter entity reference")
+        }
+        scanner.advance()
+        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
+        }
+        let saved = scanner
+        let scalars = value.unicodeScalars.map { UInt32($0.value) }
+        scanner = Scanner(DecodedDocument(scalars: scalars, encoding: saved.encoding))
+        while !scanner.atEnd {
+            scanner.skipWhitespace()
+            if scanner.atEnd { break }
+            if scanner.matches([0x3C, 0x21, 0x5B]) { // '<!['
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")
+            }
+            if scanner.peek() == 0x25 { // '%' nested parameter entity
+                try expandParameterEntityInlineInternal(&dtd, depth: depth + 1)
+                continue
+            }
+            guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "parameter entity expansion must contain only markup declarations")
+            }
+            if scanner.matches([0x3C, 0x21, 0x45, 0x4C, 0x45, 0x4D, 0x45, 0x4E, 0x54]) { // ELEMENT
+                try parseElementDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x41, 0x54, 0x54, 0x4C, 0x49, 0x53, 0x54]) { // ATTLIST
+                try parseAttlistDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x45, 0x4E, 0x54, 0x49, 0x54, 0x59]) { // ENTITY
+                try parseEntityDecl(&dtd)
+            } else if scanner.matches([0x3C, 0x21, 0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
+                try parseNotationDecl(&dtd)
+            } else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unknown markup declaration in internal subset")
+            }
+        }
+        scanner = saved
     }
 
     // MARK: - Helpers

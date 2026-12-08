@@ -213,15 +213,10 @@ public final class XMLParser {
         let encoding = try Encoding.detectValidated(from: bytes)
         let doc = try encoding.decode(bytes)
         let subScanner = Scanner(doc)
-        var subParser = ExternalSubsetParser(scanner: subScanner)
+        var subParser = ExternalSubsetParser(scanner: subScanner, initialDTD: dtd)
         let subDTD = try subParser.parse()
         // Merge the external subset's declarations into the internal DTD.
-        var merged = dtd
-        for (k, v) in subDTD.entities { merged.entities[k] = v }
-        for (k, v) in subDTD.elements { merged.elements[k] = v }
-        for (k, v) in subDTD.attributes { merged.attributes[k] = v }
-        for (k, v) in subDTD.notations { merged.notations[k] = v }
-        return merged
+        return subDTD
     }
 
     // MARK: - Body

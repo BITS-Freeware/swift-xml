@@ -24,15 +24,20 @@ import Foundation
 /// start of the external subset's bytes.
 struct ExternalSubsetParser {
     var scanner: Scanner
+    /// The internal-subset DTD this subset is being merged into; the sub-parser
+    /// reads parameter entities from it (`%e` style references defined in the
+    /// internal subset), so it must be seeded with internal declarations.
+    var initialDTD: DTD
 
-    init(scanner: Scanner) {
+    init(scanner: Scanner, initialDTD: DTD) {
         self.scanner = scanner
+        self.initialDTD = initialDTD
     }
 
     /// Parse the external subset. Returns the declarations it found. The
     /// scanner ends at the end of the bytes.
     mutating func parse() throws -> DTD {
-        var dtd = DTD()
+        var dtd = initialDTD
         var sawTextDecl = false
         while true {
             scanner.skipWhitespace()
@@ -40,6 +45,12 @@ struct ExternalSubsetParser {
             // Conditional section delimiters.
             if scanner.matches([0x3C, 0x21, 0x5B]) { // '<' '!' '['
                 try parseConditionalSection(&dtd)
+                continue
+            }
+            // A parameter-entity reference anywhere a markup declaration can
+            // appear: expand and re-parse its expansion inline.
+            if scanner.peek() == 0x25 { // '%'
+                try expandParameterEntityInline(&dtd, depth: 0)
                 continue
             }
             // A text declaration is allowed only first.
@@ -66,7 +77,8 @@ struct ExternalSubsetParser {
     /// must be exactly `INCLUDE` or `IGNORE` (upper case) followed by `[`.
     private mutating func parseConditionalSection(_ dtd: inout DTD) throws {
         scanner.consume(3) // `<![`
-        let name = try readSectionName()
+        let name = try readSectionName(&dtd)
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x5B else { // '['
             throw err(.badExternalEntity, "expected [ after conditional section name")
         }
@@ -90,6 +102,10 @@ struct ExternalSubsetParser {
             }
             if scanner.matches([0x3C, 0x21, 0x5B]) {
                 try parseConditionalSection(&dtd)
+                continue
+            }
+            if scanner.peek() == 0x25 { // '%'
+                try expandParameterEntityInline(&dtd, depth: 0)
                 continue
             }
             if scanner.matches([0x5D, 0x5D, 0x3E]) { // `]]>`
@@ -134,12 +150,18 @@ struct ExternalSubsetParser {
     }
 
     /// Read the conditional section name (a Name) after `<![`.
-    private mutating func readSectionName() throws -> String {
-        guard let first = scanner.peek(), Productions.isNameStartChar(first) else {
-            throw err(.badExternalEntity, "invalid conditional section name")
-        }
+    private mutating func readSectionName(_ dtd: inout DTD) throws -> String {
         var name = ""
-        while let c = scanner.peek() {
+        while true {
+            scanner.skipWhitespace()
+            guard let c = scanner.peek() else {
+                throw err(.badExternalEntity, "invalid conditional section name")
+            }
+            if c == 0x5B { break } // '[' ends the name
+            if c == 0x25 { // '%' parameter-entity reference
+                name.append(contentsOf: try expandParameterSectionName(&dtd))
+                continue
+            }
             if name.isEmpty {
                 if !Productions.isNameStartChar(c) { break }
             } else {
@@ -154,6 +176,56 @@ struct ExternalSubsetParser {
         return name
     }
 
+    /// Expand a parameter-entity reference in the conditional section name.
+    /// The scanner sits at the '%'. Returns the expanded name text.
+    private mutating func expandParameterSectionName(_ dtd: inout DTD, depth: Int = 0) throws -> String {
+        guard depth < 100 else {
+            throw err(.badExternalEntity, "parameter entity expansion too deep")
+        }
+        scanner.advance() // consume '%'
+        let peName = try readName()
+        guard scanner.peek() == 0x3B else { // ';'
+            throw err(.badExternalEntity, "expected ; after parameter entity reference")
+        }
+        scanner.advance()
+        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        return try expandSectionNameValue(value, dtd: &dtd, depth: depth + 1)
+    }
+
+    /// Expand parameter-entity references inside a section-name value.
+    private func expandSectionNameValue(_ value: String, dtd: inout DTD, depth: Int) throws -> String {
+        guard depth < 100 else {
+            throw err(.badExternalEntity, "parameter entity expansion too deep")
+        }
+        var result = ""
+        var i = value.startIndex
+        while i < value.endIndex {
+            let c = value[i]
+            if c == "%" {
+                var j = value.index(after: i)
+                var refName = ""
+                while j < value.endIndex && value[j] != ";" {
+                    refName.append(value[j])
+                    j = value.index(after: j)
+                }
+                guard j < value.endIndex, value[j] == ";" else {
+                    throw err(.badExternalEntity, "unterminated parameter entity reference in section name")
+                }
+                guard let decl = dtd.entities[refName], decl.kind == .parameter, let sub = decl.value else {
+                    throw err(.badExternalEntity, "undefined parameter entity " + refName)
+                }
+                result.append(try expandSectionNameValue(sub, dtd: &dtd, depth: depth + 1))
+                i = value.index(after: j)
+            } else {
+                result.append(c)
+                i = value.index(after: i)
+            }
+        }
+        return result
+    }
+
     // MARK: - Text declaration
 
     /// Parse a text declaration: `<?xml version="..." encoding="..."?>`.
@@ -161,18 +233,20 @@ struct ExternalSubsetParser {
     private mutating func parseTextDecl() throws {
         scanner.consume(5) // `<?xml`
         scanner.skipWhitespace()
-        guard scanner.matches([0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E]) else { // `version`
-            throw err(.badExternalEntity, "text declaration must have a version attribute")
+        // The text declaration in an external subset may omit the version
+        // attribute; only the encoding attribute (if present) and any
+        // remaining tokens are then optional.
+        if scanner.matches([0x76, 0x65, 0x72, 0x73, 0x69, 0x6F, 0x6E]) { // `version`
+            scanner.consume(7)
+            scanner.skipWhitespace()
+            guard scanner.peek() == 0x3D else { // '='
+                throw err(.badExternalEntity, "expected = in text declaration")
+            }
+            scanner.advance()
+            scanner.skipWhitespace()
+            _ = try readQuotedString()
+            scanner.skipWhitespace()
         }
-        scanner.consume(7)
-        scanner.skipWhitespace()
-        guard scanner.peek() == 0x3D else { // '='
-            throw err(.badExternalEntity, "expected = in text declaration")
-        }
-        scanner.advance()
-        scanner.skipWhitespace()
-        _ = try readQuotedString()
-        scanner.skipWhitespace()
         // Optional encoding attribute.
         if scanner.matches([0x65, 0x6E, 0x63, 0x6F, 0x64, 0x69, 0x6E, 0x67]) { // `encoding`
             scanner.consume(8)
@@ -184,6 +258,10 @@ struct ExternalSubsetParser {
             scanner.skipWhitespace()
             _ = try readQuotedString()
             scanner.skipWhitespace()
+        }
+        // Reject anything other than ?> that remains.
+        if scanner.peek() != 0x3F { // '?'
+            throw err(.badExternalEntity, "unexpected attribute in text declaration")
         }
         // No standalone attribute is allowed in a text declaration.
         if scanner.matches([0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x6C, 0x6F, 0x6E, 0x65]) { // `standalone`
@@ -263,7 +341,7 @@ struct ExternalSubsetParser {
     }
 
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
-        scanner.consume(8) // `<!ATTLIST`
+        scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
         let elementName = try readName()
         scanner.skipWhitespace()
@@ -313,6 +391,7 @@ struct ExternalSubsetParser {
         if scanner.peek() == 0x25 { // '%'
             isParameter = true
             scanner.advance()
+            scanner.skipWhitespace()
         }
         let name = try readName()
         scanner.skipWhitespace()
@@ -370,6 +449,47 @@ struct ExternalSubsetParser {
         }
         scanner.advance()
         dtd.notations[name] = NotationDecl(name: name, systemId: systemId, publicId: publicId)
+    }
+
+    // MARK: - Parameter-entity expansion
+
+    /// Expand a top-level parameter-entity reference (scanner sits at '%')
+    /// and re-parse its expansion as external-subset content.
+    private mutating func expandParameterEntityInline(_ dtd: inout DTD, depth: Int) throws {
+        guard depth < 100 else {
+            throw err(.badExternalEntity, "parameter entity expansion too deep")
+        }
+        let peNameStart = scanner.index
+        scanner.advance() // consume '%'
+        let peName = try readName()
+        guard scanner.peek() == 0x3B else { // ';'
+            throw err(.badExternalEntity, "expected ; after parameter entity reference")
+        }
+        scanner.advance()
+        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        let saved = scanner
+        let scalars = value.unicodeScalars.map { UInt32($0.value) }
+        scanner = Scanner(DecodedDocument(scalars: scalars, encoding: saved.encoding))
+        while !scanner.atEnd {
+            scanner.skipWhitespace()
+            if scanner.atEnd { break }
+            if scanner.matches([0x3C, 0x21, 0x5B]) { // '<!['
+                try parseConditionalSection(&dtd)
+                continue
+            }
+            if scanner.peek() == 0x25 { // '%' nested parameter entity
+                try expandParameterEntityInline(&dtd, depth: depth + 1)
+                continue
+            }
+            guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
+                throw err(.badExternalEntity, "parameter entity expansion must contain only markup declarations")
+            }
+            try parseMarkupDecl(&dtd)
+        }
+        _ = peNameStart
+        scanner = saved
     }
 
     // MARK: - Helpers
