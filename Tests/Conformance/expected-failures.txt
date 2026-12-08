@@ -265,9 +265,7 @@ ibm-not-wf-P46-ibm46n04.xml: M3: DTD validity not yet validated
 ibm-not-wf-P46-ibm46n05.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 not-wf-sa-061: M3: DTD validity not yet validated
-not-wf-sa-071: M3: DTD validity not yet validated
 not-wf-sa-074: M3: DTD validity not yet validated
-not-wf-sa-075: M3: DTD validity not yet validated
 not-wf-sa-077: M3: DTD validity not yet validated
 not-wf-sa-086: M3: DTD validity not yet validated
 not-wf-sa-087: M3: DTD validity not yet validated
@@ -327,11 +325,6 @@ sgml11: M3: DTD validity not yet validated
 sgml12: M3: DTD validity not yet validated
 sgml13: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
-  not-wf-sa-078: M3: DTD validation not fully implemented
-  not-wf-sa-079: M3: DTD validation not fully implemented
-  not-wf-sa-080: M3: DTD validation not fully implemented
-  not-wf-sa-082: M3: DTD validation not fully implemented
-  not-wf-sa-180: M3: DTD validation not fully implemented
   attlist08: M3: DTD validation not fully implemented
   attlist09: M3: DTD validation not fully implemented
   o-p53fail4: M3: DTD validation not fully implemented
@@ -349,12 +342,8 @@ uri01: M3: DTD validity not yet validated
   ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P66-ibm66n03.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P68-ibm68n06.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P68-ibm68n07.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P68-ibm68n09.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P68-ibm68n10.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
   rmt-ns10-005: M3: DTD validation not fully implemented
   rmt-ns10-006: M3: DTD validation not fully implemented
   rmt-ns10-012: M3: DTD validation not fully implemented
-  rmt-e3e-12: M3: DTD validation not fully implemented

@@ -130,7 +130,59 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "expected > to close DOCTYPE")
         }
         scanner.advance() // consume '>'
+        try validateInternalSubset(&dtd)
         return dtd
+    }
+
+    private func validateInternalSubset(_ dtd: inout DTD) throws {
+        var state: [String: Int] = [:]
+        func dfs(_ name: String) throws {
+            if state[name] == 1 { return }
+            if state[name] == 0 {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "circular entity reference \(name)")
+            }
+            state[name] = 0
+            guard let decl = dtd.entities[name], decl.kind == .general, let value = decl.value else {
+                state[name] = 1
+                return
+            }
+            var i = value.startIndex
+            while i < value.endIndex {
+                if value[i] == "&" {
+                    var j = value.index(after: i)
+                    if value[j] == "#" {
+                        while j < value.endIndex && value[j] != ";" { j = value.index(after: j) }
+                        if j < value.endIndex { j = value.index(after: j) }
+                    } else {
+                        var ref = ""
+                        while j < value.endIndex && value[j] != ";" { ref.unicodeScalars.append(value[j].unicodeScalars.first!); j = value.index(after: j) }
+                        if j < value.endIndex { j = value.index(after: j) }
+                        if dtd.entities[ref]?.kind == .general {
+                            try dfs(ref)
+                        }
+                    }
+                    i = j
+                } else {
+                    i = value.index(after: i)
+                }
+            }
+            state[name] = 1
+        }
+        for name in Array(dtd.entities.keys) {
+            if dtd.entities[name]?.kind == .general {
+                try dfs(name)
+            }
+        }
+        for (_, attrs) in dtd.attributes {
+            for attr in attrs {
+                if let v = attr.defaultValue, v.contains("&") {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset,
+                                          message: "attribute default value must not contain '&'")
+                }
+            }
+        }
     }
 
     /// Parse the internal subset: a sequence of markup declarations.
