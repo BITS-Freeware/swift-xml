@@ -143,6 +143,15 @@ struct DTDParser {
             }
             var i = value.startIndex
             while i < value.endIndex {
+                if value[i] == "<" && value[i...].hasPrefix("<![CDATA[") {
+                    // Skip a CDATA section entirely; contents are literal text.
+                    if let end = value.range(of: "]]>", range: i..<value.endIndex) {
+                        i = end.upperBound
+                    } else {
+                        i = value.endIndex
+                    }
+                    continue
+                }
                 if value[i] == "&" {
                     var j = value.index(after: i)
                     if value[j] == "#" {
@@ -152,8 +161,15 @@ struct DTDParser {
                         var ref = ""
                         while j < value.endIndex && value[j] != ";" { ref.unicodeScalars.append(value[j].unicodeScalars.first!); j = value.index(after: j) }
                         if j < value.endIndex { j = value.index(after: j) }
-                        if dtd.entities[ref]?.kind == .general {
+                        if ref == "lt" || ref == "gt" || ref == "amp" || ref == "apos" || ref == "quot" {
+                            // predefined
+                        } else if dtd.entities[ref]?.kind == .general {
                             try dfs(ref)
+                        } else if dtd.entities[ref] != nil {
+                            // parameter entity ref in internal entity value: skip
+                        } else {
+                            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "undefined entity \(ref)")
                         }
                     }
                     i = j

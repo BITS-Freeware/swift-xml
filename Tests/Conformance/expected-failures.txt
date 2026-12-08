@@ -265,7 +265,6 @@ ibm-not-wf-P46-ibm46n04.xml: M3: DTD validity not yet validated
 ibm-not-wf-P46-ibm46n05.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 not-wf-sa-074: M3: DTD validity not yet validated
-not-wf-sa-077: M3: DTD validity not yet validated
 not-wf-sa-090: M3: DTD validity not yet validated
 not-wf-sa-092: M3: DTD validity not yet validated
 not-wf-sa-103: M3: DTD validity not yet validated
@@ -335,7 +334,6 @@ uri01: M3: DTD validity not yet validated
   ibm-not-wf-P60-ibm60n05.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P60-ibm60n07.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P66-ibm66n03.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P68-ibm68n06.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
