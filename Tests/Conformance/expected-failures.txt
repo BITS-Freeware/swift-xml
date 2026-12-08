@@ -265,7 +265,6 @@ ibm-not-wf-P46-ibm46n04.xml: M3: DTD validity not yet validated
 ibm-not-wf-P46-ibm46n05.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 not-wf-sa-061: M3: DTD validity not yet validated
-not-wf-sa-062: M3: DTD validity not yet validated
 not-wf-sa-071: M3: DTD validity not yet validated
 not-wf-sa-074: M3: DTD validity not yet validated
 not-wf-sa-075: M3: DTD validity not yet validated
@@ -309,7 +308,6 @@ o-p51fail4: M3: DTD validity not yet validated
 o-p51fail5: M3: DTD validity not yet validated
 o-p51fail6: M3: DTD validity not yet validated
 o-p51fail7: M3: DTD validity not yet validated
-o-p71fail1: M3: DTD validity not yet validated
 o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
 o-p75fail1: M3: DTD validity not yet validated
@@ -329,30 +327,14 @@ sgml11: M3: DTD validity not yet validated
 sgml12: M3: DTD validity not yet validated
 sgml13: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
-  not-wf-sa-060: M3: DTD validation not fully implemented
-  not-wf-sa-064: M3: DTD validation not fully implemented
   not-wf-sa-078: M3: DTD validation not fully implemented
   not-wf-sa-079: M3: DTD validation not fully implemented
   not-wf-sa-080: M3: DTD validation not fully implemented
   not-wf-sa-082: M3: DTD validation not fully implemented
   not-wf-sa-180: M3: DTD validation not fully implemented
-  attlist01: M3: DTD validation not fully implemented
-  attlist02: M3: DTD validation not fully implemented
-  attlist04: M3: DTD validation not fully implemented
-  attlist05: M3: DTD validation not fully implemented
-  attlist06: M3: DTD validation not fully implemented
-  attlist07: M3: DTD validation not fully implemented
   attlist08: M3: DTD validation not fully implemented
   attlist09: M3: DTD validation not fully implemented
-  o-p53fail1: M3: DTD validation not fully implemented
   o-p53fail4: M3: DTD validation not fully implemented
-  o-p54fail1: M3: DTD validation not fully implemented
-  o-p55fail1: M3: DTD validation not fully implemented
-  o-p56fail1: M3: DTD validation not fully implemented
-  o-p56fail2: M3: DTD validation not fully implemented
-  o-p56fail3: M3: DTD validation not fully implemented
-  o-p56fail4: M3: DTD validation not fully implemented
-  o-p56fail5: M3: DTD validation not fully implemented
   o-p60fail1: M3: DTD validation not fully implemented
   o-p60fail2: M3: DTD validation not fully implemented
   ibm-not-wf-P41-ibm41n11.xml: M3: DTD validation not fully implemented
@@ -360,16 +342,6 @@ uri01: M3: DTD validity not yet validated
   ibm-not-wf-P41-ibm41n14.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P53-ibm53n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P53-ibm53n06.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P54-ibm54n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P54-ibm54n02.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P55-ibm55n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P55-ibm55n03.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n02.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n03.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n04.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n05.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P56-ibm56n06.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P60-ibm60n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P60-ibm60n02.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P60-ibm60n05.xml: M3: DTD validation not fully implemented
@@ -381,7 +353,6 @@ uri01: M3: DTD validity not yet validated
   ibm-not-wf-P68-ibm68n09.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P68-ibm68n10.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P71-ibm71n02.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
   rmt-ns10-005: M3: DTD validation not fully implemented
   rmt-ns10-006: M3: DTD validation not fully implemented

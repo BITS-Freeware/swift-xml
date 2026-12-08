@@ -275,7 +275,20 @@ struct DTDParser {
             let attrName = try readName()
             scanner.skipWhitespace()
             let type = try readName()
+            let validTypes: Set<String> = ["CDATA", "ID", "IDREF", "IDREFS", "ENTITY", "ENTITIES", "NMTOKEN", "NMTOKENS", "NOTATION"]
+            if !validTypes.contains(type) {
+                // enumerate: NAME is invalid
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "invalid attribute type " + type)
+            }
+            let before = scanner.index
             scanner.skipWhitespace()
+            let hadSpace = scanner.index > before
+            let after = scanner.peek()
+            if !hadSpace && after != 0x3E { // '>' — bare type is fine
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "space required between attribute type and default value")
+            }
             // Default value: #IMPLIED, #REQUIRED, #FIXED "value", or "value".
             var defaultKind = ""
             var defaultValue: String? = nil
@@ -320,7 +333,12 @@ struct DTDParser {
             scanner.advance()
         }
         let name = try readName()
+        let before = scanner.index
         scanner.skipWhitespace()
+        if scanner.index == before {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "space required between entity name and value")
+        }
         // Value: internal (quoted) or external (SYSTEM/PUBLIC).
         if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
             let value = try readQuotedString()
