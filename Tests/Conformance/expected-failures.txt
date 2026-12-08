@@ -6,12 +6,8 @@ valid-sa-069: M2/M3: not yet parsed
 valid-sa-070: M2/M3: not yet parsed
 valid-sa-076: M2/M3: not yet parsed
 valid-sa-077: M2/M3: not yet parsed
-valid-sa-082: M2/M3: not yet parsed
-valid-sa-083: M2/M3: not yet parsed
-valid-sa-085: M2/M3: not yet parsed
 valid-sa-090: M2/M3: not yet parsed
 valid-sa-091: M2/M3: not yet parsed
-valid-sa-094: M3: DOCTYPE/DTD not yet supported
 valid-sa-097: M2/M3: not yet parsed
 valid-not-sa-003: M2/M3: not yet parsed
 valid-not-sa-004: M2/M3: not yet parsed
@@ -59,7 +55,6 @@ weekly-little: M2/M3: not yet parsed
 weekly-utf-16: M2/M3: not yet parsed
 weekly-utf-8: M2/M3: not yet parsed
 pe01: M2/M3: not yet parsed
-dtd01: M2/M3: not yet parsed
 ext01: M2/M3: not yet parsed
 ext02: M2/M3: not yet parsed
 not-sa01: M2/M3: not yet parsed
@@ -138,12 +133,10 @@ o-p59pass1: M2/M3: not yet parsed
 o-p62pass1: M2/M3: not yet parsed
 o-p63pass1: M2/M3: not yet parsed
 o-p69pass1: M2/M3: not yet parsed
-o-p70pass1: M2/M3: not yet parsed
 o-p71pass1: M2/M3: not yet parsed
 o-p72pass1: M2/M3: not yet parsed
 o-p73pass1: M2/M3: not yet parsed
 o-p76pass1: M2/M3: not yet parsed
-o-p74pass1: M2/M3: not yet parsed
 o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
 ibm-invalid-P32-ibm32i01.xml: M2/M3: not yet parsed

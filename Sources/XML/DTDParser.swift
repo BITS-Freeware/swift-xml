@@ -186,12 +186,53 @@ struct DTDParser {
         }
         for (_, attrs) in dtd.attributes {
             for attr in attrs {
-                if let v = attr.defaultValue, v.contains("&") {
-                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset,
-                                          message: "attribute default value must not contain '&'")
-                }
+                guard let v = attr.defaultValue else { continue }
+                try expandAttributeDefault(v, dtd: dtd)
             }
+        }
+    }
+
+
+    /// Expand a DTD attribute-default value: allow numeric character references,
+    /// the five predefined entities, and parameter entity references in the
+    /// internal subset. Rejects anything else.
+    private func expandAttributeDefault(_ value: String, dtd: DTD) throws {
+        var i = value.startIndex
+        while i < value.endIndex {
+            if value[i] != "&" { i = value.index(after: i); continue }
+            var j = value.index(after: i)
+            var ref = ""
+            if j < value.endIndex && value[j] == "#" {
+                // numeric character reference — no validation beyond syntax
+                while j < value.endIndex && value[j] != ";" { j = value.index(after: j) }
+                if j >= value.endIndex {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                         byteOffset: scanner.byteOffset, message: "unterminated character reference in attribute default")
+                }
+                j = value.index(after: j)
+                i = j
+                continue
+            }
+            while j < value.endIndex && value[j] != ";" {
+                ref.append(String(value[j]))
+                j = value.index(after: j)
+            }
+            if j >= value.endIndex {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset, message: "unterminated entity reference in attribute default")
+            }
+            j = value.index(after: j)
+            if ref == "lt" || ref == "gt" || ref == "amp" || ref == "apos" || ref == "quot" {
+                i = j
+                continue
+            }
+            guard let decl = dtd.entities[ref], decl.kind == .parameter, let pe = decl.value else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset,
+                                     message: "attribute default value references unknown parameter entity \(ref)")
+            }
+            _ = pe // parameter entity bodies are validated as markup elsewhere
+            i = j
         }
     }
 
@@ -405,12 +446,18 @@ struct DTDParser {
 
     private mutating func parseEntityDecl(_ dtd: inout DTD) throws {
         scanner.consume(8) // `<!ENTITY`
+        // Parameter entity: %name. Space is required before the '%'.
+        if scanner.peek() == 0x25 { // '%'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset,
+                                 message: "space required before parameter entity %")
+        }
         scanner.skipWhitespace()
-        // Parameter entity: %name.
         var isParameter = false
         if scanner.peek() == 0x25 { // '%'
             isParameter = true
             scanner.advance()
+            scanner.skipWhitespace()
         }
         let name = try readName()
         let before = scanner.index
@@ -565,6 +612,10 @@ struct DTDParser {
             if c == quote {
                 scanner.advance()
                 break
+            }
+            if !Productions.isChar(c) {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "invalid character in quoted string")
             }
             value.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
