@@ -267,6 +267,10 @@ struct DTDParser {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "content model must not start with operator")
             }
+            if let reject = ContentModelValidator.validate(trimmed) {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: reject)
+            }
         } else {
             // EMPTY or ANY.
             while let c = scanner.peek() {
