@@ -105,14 +105,8 @@ struct DTDParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let publicId = try readQuotedString()
-            // WFC: PublicID cannot contain '[' (it delimits the internal subset).
-            if publicId.contains("[") {
-                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
-                                      byteOffset: scanner.byteOffset, message: "public identifier must not contain [")
-            }
-            scanner.skipWhitespace()
-            let systemId = try readQuotedString()
-            externalSubset = ExternalSubsetRef(systemId: systemId, publicId: publicId)
+            let (pub, sys) = try readPublicSystemPair(publicId: publicId)
+            externalSubset = ExternalSubsetRef(systemId: sys, publicId: pub)
             scanner.skipWhitespace()
         }
         // Optional internal subset: [ ... ].
@@ -434,10 +428,9 @@ struct DTDParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let publicId = try readQuotedString()
-            scanner.skipWhitespace()
-            let systemId = try readQuotedString()
+            let (pub, sys) = try readPublicSystemPair(publicId: publicId)
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
-            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
+            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: sys, publicId: pub)
         } else {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected entity value or SYSTEM/PUBLIC")
@@ -461,9 +454,10 @@ struct DTDParser {
         if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
             scanner.skipWhitespace()
-            publicId = try readQuotedString()
-            scanner.skipWhitespace()
-            systemId = try readQuotedString()
+            let raw = try readQuotedString()
+            let (pub, sys) = try readPublicSystemPair(publicId: raw)
+            publicId = pub
+            systemId = sys
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
             scanner.skipWhitespace()
@@ -499,6 +493,27 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "empty name in DTD")
         }
         return name
+    }
+
+    private mutating func parsePublicId(_ raw: String) throws -> String {
+        // WFC: Public ID cannot contain '['.
+        if raw.contains("[") {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "public identifier must not contain [")
+        }
+        return raw
+    }
+
+    private mutating func readPublicSystemPair(publicId raw: String) throws -> (String, String) {
+        let publicId = try parsePublicId(raw)
+        let before = scanner.index
+        scanner.skipWhitespace()
+        if scanner.index == before {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "whitespace required between public and system IDs")
+        }
+        let systemId = try readQuotedString()
+        return (publicId, systemId)
     }
 
     private mutating func readQuotedString() throws -> String {
