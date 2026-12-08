@@ -284,7 +284,6 @@ not-wf-sa-132: M3: DTD validity not yet validated
 not-wf-sa-135: M3: DTD validity not yet validated
 not-wf-sa-136: M3: DTD validity not yet validated
 not-wf-sa-137: M3: DTD validity not yet validated
-not-wf-sa-138: M3: DTD validity not yet validated
 not-wf-sa-139: M3: DTD validity not yet validated
 not-wf-sa-153: M3: DTD validity not yet validated
 not-wf-sa-182: M3: DTD validity not yet validated

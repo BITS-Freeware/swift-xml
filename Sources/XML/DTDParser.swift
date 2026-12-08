@@ -305,6 +305,10 @@ struct DTDParser {
                                       byteOffset: scanner.byteOffset, message: "unterminated content model")
             } else if c == 0x2A || c == 0x2B || c == 0x3F { // '*', '+', '?'
                 // Operator must immediately follow the atom/group with no whitespace.
+                if let last = model.last, last == "*" || last == "+" || last == "?" {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "operator after operator")
+                }
                 if let last = model.last, last == " " || last == "\t" || last == "\n" || last == "\r" {
                     throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                           byteOffset: scanner.byteOffset, message: "whitespace before content-model operator")
