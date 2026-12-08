@@ -248,12 +248,21 @@ struct DTDParser {
         scanner.consume(9) // `<!ELEMENT`
         scanner.skipWhitespace()
         let name = try readName()
+        // Space is required between element name and content model (3.2).
+        guard let c = scanner.peek(), c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "space required before content model")
+        }
         scanner.skipWhitespace()
         // Content model: EMPTY, ANY, or a parenthesized model.
         var model = ""
         if scanner.peek() == 0x28 { // '('
             model = try readContentModel()
-            let trimmed = model.trimmingCharacters(in: .whitespaces)
+            let trimmed = model.trimmingCharacters(in: CharacterSet(charactersIn: " \t\r\n"))
+            guard trimmed.count > 2 else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "empty content model")
+            }
             guard let first = trimmed.first, first != "*" && first != "+" && first != "?" else {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "content model must not start with operator")
@@ -265,10 +274,10 @@ struct DTDParser {
                 model.unicodeScalars.append(xmlScalar(c))
                 scanner.advance()
             }
-            model = model.trimmingCharacters(in: .whitespaces)
-            guard let first = model.first, first != "*" && first != "+" && first != "?" && first != "(" else {
+            model = model.trimmingCharacters(in: CharacterSet(charactersIn: " \t\r\n"))
+            guard model == "EMPTY" || model == "ANY" else {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                      byteOffset: scanner.byteOffset, message: "content model must not start with operator")
+                                      byteOffset: scanner.byteOffset, message: "invalid content model")
             }
         }
         guard scanner.peek() == 0x3E else { // '>'
@@ -289,6 +298,7 @@ struct DTDParser {
             } else if c == 0x29 { // ')'
                 depth -= 1
                 if depth == 0 {
+                    model.unicodeScalars.append(xmlScalar(0x29)) // ')'
                     scanner.advance()
                     // Optional operator must immediately follow ')' with no whitespace.
                     if let op = scanner.peek(), op == 0x2A || op == 0x2B || op == 0x3F { // '*', '+', '?'
