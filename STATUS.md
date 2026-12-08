@@ -23,6 +23,8 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 - **Last done:** M3 attempt reverted — internal entity values containing markup (e.g. `<foo>`, `<e/>`) are valid per 4.3.2; not-wf-sa-090/092/103 and valid-sa-024/053/086/087/140/141 all kept. Decision: docs/decisions/0008-entity-value-markup.md. Previous: M3 — undefined entities in internal entity values rejected (CDATA/predefined refs skipped); 2 stale entries removed; conformance 1660/2002.
 
+- **Last done:** M3 content-model validation — rejected operator-after-operator (e.g. `(doc*?)`); conformance 1661/2002 (341 expected-failures); not-wf-sa-138 removed. Previous: M3 attempt reverted — internal entity values may contain markup; decision 0008.
+
 ## Needs the Maintainer
 
 - Nothing yet.
