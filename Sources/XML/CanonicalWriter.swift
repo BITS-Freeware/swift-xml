@@ -1,0 +1,103 @@
+// CanonicalWriter.swift
+// swift-xml
+//
+// Canonical XML serialization (James Clark's first canonical form, per
+// Tests/Conformance/xmlconf/xmltest/canonxml.html). Every well-formed XML
+// document has a unique structurally equivalent canonical form; two
+// structurally equivalent documents have byte-for-byte identical canonical
+// output.
+//
+// Rules (from the grammar):
+//   - Elements: `<Name Atts>content</Name>`. An element with no content is
+//     `<Name></Name>` (never self-closing).
+//   - Attributes: sorted lexicographically by name (Unicode bit order), each
+//     rendered `Name="value"` with the value escaped.
+//   - Text and attribute values escape `&`, `<`, `>` as `&amp;`, `&lt;`,
+//     `&gt;`; `"` as `&quot;` only inside attribute values. Tab, LF and CR
+//     are escaped as `&#9;`, `&#10;`, `&#13;`.
+//   - CDATA sections are merged into text and escaped like text.
+//   - Comments and PIs are preserved verbatim (their content is not escaped).
+//   - The document is encoded in UTF-8 (the caller encodes the String).
+//   - Ignorable white space is significant: it is treated as data. The parser
+//     must therefore be run with whitespace preserved for canonical output.
+
+/// Serializes an event stream to canonical XML.
+public struct CanonicalWriter {
+    /// Whether to escape `"` as `&quot;` (true for attribute values).
+    private let escapeQuotes: Bool
+
+    private init(escapeQuotes: Bool) {
+        self.escapeQuotes = escapeQuotes
+    }
+
+    /// Serialize a sequence of events to canonical XML.
+    ///
+    /// The stream must begin with `documentStart` (or the first element) and
+    /// may include `doctypeStart`/`doctypeEnd`, comments, PIs and text. The
+    /// DOCTYPE and the XML declaration are not part of canonical output and
+    /// are skipped.
+    public static func serialize(_ events: [XMLEvent]) -> String {
+        var out = ""
+        var inElement = false
+        for event in events {
+            switch event {
+            case .documentStart, .documentEnd, .doctypeStart, .doctypeEnd:
+                continue
+            case .elementStart(let name, let attributes):
+                out += startTag(name: name, attributes: attributes)
+                inElement = true
+            case .elementEnd(let name):
+                out += "</" + name + ">"
+                inElement = false
+            case .text(let text):
+                out += escape(text, inAttribute: false)
+            case .cdata(let content):
+                // CDATA contents are text; escape them like text.
+                out += escape(content, inAttribute: false)
+            case .comment(let content):
+                out += "<!--" + content + "-->"
+            case .processingInstruction(let target, let text):
+                out += "<?" + target
+                if !text.isEmpty { out += " " + text }
+                out += "?>"
+            case .entityRef, .charRef:
+                // Entity and character references are resolved by the parser;
+                // if any reach the writer, their resolved text was already
+                // emitted. Nothing to do.
+                continue
+            }
+        }
+        _ = inElement
+        return out
+    }
+
+    /// Render a start tag.
+    private static func startTag(name: String, attributes: [XMLAttribute]) -> String {
+        var out = "<" + name
+        // Attributes are in lexicographical order (Unicode bit order).
+        for attr in attributes.sorted(by: { $0.name < $1.name }) {
+            out += " " + attr.name + "=\"" + escape(attr.value, inAttribute: true) + "\""
+        }
+        out += ">"
+        return out
+    }
+
+    /// Escape a string for use as text or an attribute value.
+    static func escape(_ s: String, inAttribute: Bool) -> String {
+        var out = ""
+        for scalar in s.unicodeScalars {
+            switch scalar {
+            case "&": out += "&amp;"
+            case "<": out += "&lt;"
+            case ">": out += "&gt;"
+            case "\"": out += inAttribute ? "&quot;" : "\""
+            case "\t": out += "&#9;"
+            case "\n": out += "&#10;"
+            case "\r": out += "&#13;"
+            default:
+                out.unicodeScalars.append(scalar)
+            }
+        }
+        return out
+    }
+}

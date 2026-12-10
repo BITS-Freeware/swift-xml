@@ -30,6 +30,11 @@ public struct XMLParserConfig {
     /// When `nil` (the default) external entities are never fetched and a
     /// DOCTYPE with an external subset is rejected. Supply one to enable.
     public var externalEntityResolver: (any ExternalEntityResolver)?
+    /// Whether inter-element whitespace in the body is preserved as text
+    /// events instead of being skipped. Canonical XML output needs it (ignorable
+    /// white space is significant), so the conformance harness sets this for
+    /// canonical comparisons. Default `false`.
+    public var preserveWhitespace: Bool
 
     public init(
         maxNestingDepth: Int = 1000,
@@ -38,7 +43,8 @@ public struct XMLParserConfig {
         maxDocumentSize: Int = 100_000_000,
         maxEntityExpansions: Int = 1_000_000,
         namespaceAware: Bool = true,
-        externalEntityResolver: (any ExternalEntityResolver)? = nil
+        externalEntityResolver: (any ExternalEntityResolver)? = nil,
+        preserveWhitespace: Bool = false
     ) {
         self.maxNestingDepth = maxNestingDepth
         self.maxAttributes = maxAttributes
@@ -47,6 +53,7 @@ public struct XMLParserConfig {
         self.maxEntityExpansions = maxEntityExpansions
         self.namespaceAware = namespaceAware
         self.externalEntityResolver = externalEntityResolver
+        self.preserveWhitespace = preserveWhitespace
     }
 }
 
@@ -262,6 +269,12 @@ public final class XMLParser {
 
     private func nextInBody() throws -> XMLEvent {
         while true {
+            // Canonical XML treats ignorable white space as significant. When
+            // whitespace preservation is on, a run of inter-element whitespace
+            // is emitted as a text event instead of being skipped.
+            if config.preserveWhitespace, isWhitespace(scanner.peek()) {
+                return try readWhitespaceRun()
+            }
             scanner.skipWhitespace()
             if scanner.atEnd {
                 // The current (possibly entity) input is exhausted. Resume the
@@ -548,6 +561,23 @@ public final class XMLParser {
         guard !text.isEmpty else {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "empty text")
+        }
+        return .text(text)
+    }
+
+    /// Whether `c` is XML whitespace (space, tab, CR, LF).
+    private func isWhitespace(_ c: UInt32?) -> Bool {
+        guard let c else { return false }
+        return c == 0x20 || c == 0x09 || c == 0x0D || c == 0x0A
+    }
+
+    /// Read a run of inter-element whitespace and emit it as a single text
+    /// event (canonical XML: ignorable white space is significant).
+    private func readWhitespaceRun() throws -> XMLEvent {
+        var text = ""
+        while let c = scanner.peek(), isWhitespace(c) {
+            text.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
         }
         return .text(text)
     }
