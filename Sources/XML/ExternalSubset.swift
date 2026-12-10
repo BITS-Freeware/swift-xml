@@ -692,6 +692,14 @@ struct ExternalSubsetParser {
                     try expandParameterEntityInline(&dtd, depth: depth + 1)
                     continue
                 }
+                if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                    try scanner.skipComment()
+                    continue
+                }
+                if scanner.matches([0x3C, 0x3F]) { // PI
+                    _ = try scanner.readPI()
+                    continue
+                }
                 guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
                     throw err(.badExternalEntity, "parameter entity expansion must contain only markup declarations")
                 }
@@ -715,6 +723,14 @@ struct ExternalSubsetParser {
             }
             if scanner.peek() == 0x25 { // '%' nested parameter entity
                 try expandParameterEntityInline(&dtd, depth: depth + 1)
+                continue
+            }
+            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                try scanner.skipComment()
+                continue
+            }
+            if scanner.matches([0x3C, 0x3F]) { // PI
+                _ = try scanner.readPI()
                 continue
             }
             guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
