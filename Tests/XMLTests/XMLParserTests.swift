@@ -713,6 +713,20 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(xml).count == 2)
     }
 
+    @Test func bareAmpersandInEntityValueInAttributeIsRejected() throws {
+        // A bare '&' in a DTD-declared entity's replacement text is not
+        // well-formed in an attribute value (not-wf-sa-115).
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc ANY>\n<!ENTITY e \"&#38;\">\n]>\n<doc a=\"&e;\"/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func nestedEntityReferenceInAttributeValueIsExpanded() throws {
+        // A '&' that begins a nested entity reference is expanded recursively
+        // and is not a bare ampersand (sun not-sa02).
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc ANY>\n<!ENTITY number \"42\">\n<!ENTITY internal \" x&number; \">\n]>\n<doc a=\"&internal;\"/>"
+        #expect(try events(xml).count == 2)
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves

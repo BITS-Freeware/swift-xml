@@ -598,14 +598,25 @@ struct ExternalSubsetParser {
                 } else { i = value.index(after: i) }
             }
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
-            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+            // The first declaration of an entity is binding; a redeclaration
+            // of the same kind is ignored (valid-sa-086). Parameter and
+            // general entities live in different namespaces (valid-sa-085).
+            if let existing = dtd.entities[name], existing.matchesKind(kind) {
+                // redeclaration of the same kind: ignored
+            } else {
+                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+            }
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
-            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
+            if let existing = dtd.entities[name], existing.matchesKind(kind) {
+                // redeclaration of the same kind: ignored
+            } else {
+                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
+            }
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
             scanner.skipWhitespace()
@@ -614,7 +625,11 @@ struct ExternalSubsetParser {
             let systemId = try readQuotedString()
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
-            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
+            if let existing = dtd.entities[name], existing.matchesKind(kind) {
+                // redeclaration of the same kind: ignored
+            } else {
+                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
+            }
         } else {
             throw err(.badExternalEntity, "expected entity value or SYSTEM/PUBLIC")
         }

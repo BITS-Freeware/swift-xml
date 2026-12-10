@@ -627,11 +627,54 @@ public final class XMLParser {
         // (valid-sa-040 uses `&lt;` directly). Only a DTD-declared entity's
         // replacement text is checked.
         let isPredefined = ["lt", "gt", "amp", "apos", "quot"].contains(name)
-        let value = try resolveNamedEntity(name)
-        if inAttribute, !isPredefined, value.contains("<") {
-            throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset,
-                                  message: "< not allowed in attribute value")
+        var value = try resolveNamedEntity(name)
+        if inAttribute, !isPredefined {
+            // WFC: No < in Attribute Values. A '<' that arrives through a
+            // DTD-declared entity's replacement text is not well-formed.
+            if value.contains("<") {
+                throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "< not allowed in attribute value")
+            }
+            // A bare '&' in a DTD-declared entity's replacement text is not
+            // well-formed in an attribute value (not-wf-sa-115): the source
+            // '&' was part of a reference, but the resolved text is not.
+            // A '&' that begins a nested entity reference (e.g. `&number;`)
+            // is expanded recursively and is not a bare ampersand.
+            var k = value.startIndex
+            while k < value.endIndex {
+                guard value[k] == "&" else { k = value.index(after: k); continue }
+                var m = value.index(after: k)
+                // A numeric character reference: &#...; or &#x...;
+                if m < value.endIndex, value[m] == "#" {
+                    m = value.index(after: m)
+                    if m < value.endIndex, value[m] == "x" || value[m] == "X" { m = value.index(after: m) }
+                    while m < value.endIndex, value[m].isNumber || "abcdefABCDEF".contains(value[m]) { m = value.index(after: m) }
+                } else {
+                    // A named entity reference: Name ';'
+                    while m < value.endIndex, !value[m].isWhitespace && value[m] != ";" { m = value.index(after: m) }
+                }
+                if m < value.endIndex, value[m] == ";" {
+                    // A nested reference: expand it recursively and continue.
+                    var ref = ""
+                    var r = value.index(after: k)
+                    while r < m { ref.unicodeScalars.append(value[r].unicodeScalars.first!); r = value.index(after: r) }
+                    let nested = try resolveNamedEntity(ref)
+                    // The nested value is spliced in; check it too.
+                    if nested.contains("<") || nested.contains("&") {
+                        throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset,
+                                              message: "illegal character in attribute value from nested entity")
+                    }
+                    value.replaceSubrange(k...m, with: nested)
+                    k = value.startIndex
+                    continue
+                }
+                // A bare '&' (not part of a reference).
+                throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "bare & not allowed in attribute value")
+            }
         }
         return value.unicodeScalars.map { $0.value }
     }
