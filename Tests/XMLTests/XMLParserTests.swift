@@ -399,6 +399,23 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func contentModelGroupFollowedBySpaceAndCloseParses() throws {
+        // [46] `contentSpec S? '>'`: whitespace may precede '>'.
+        let xml = "<!DOCTYPE root [\n<!ELEMENT root (b) >\n]>\n<root/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func mixedContentWithoutStarIsRejected() throws {
+        // WFC [51]: mixed content must be defined as zero or more.
+        let xml = "<!DOCTYPE root [\n<!ELEMENT root (#PCDATA|b) >\n]>\n<root/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func mixedContentWithStarParses() throws {
+        let xml = "<!DOCTYPE root [\n<!ELEMENT root (#PCDATA|b)* >\n]>\n<root/>"
+        #expect(try events(xml).count == 2)
+    }
+
     @Test func doctypeWithElementDeclaration() throws {
         let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc></doc>\n"
         let ev = try events(xml)

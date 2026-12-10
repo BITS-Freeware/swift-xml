@@ -356,13 +356,22 @@ struct DTDParser {
                 if depth == 0 {
                     model.unicodeScalars.append(xmlScalar(0x29)) // ')'
                     scanner.advance()
-                    // Optional operator must immediately follow ')' with no whitespace.
+                    // An optional operator must immediately follow ')' with no
+                    // whitespace ([46] `children (S? ('*' | '+' | '?'))?`).
+                    // Whitespace before a *following* operator is not-wf; but
+                    // whitespace before '>' is fine ([46] `contentSpec S? '>'`).
                     if let op = scanner.peek(), op == 0x2A || op == 0x2B || op == 0x3F { // '*', '+', '?'
                         model.unicodeScalars.append(xmlScalar(op))
                         scanner.advance()
-                    } else if let ws = scanner.peek(), ws == 0x20 || ws == 0x09 || ws == 0x0A || ws == 0x0D {
-                        throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                              byteOffset: scanner.byteOffset, message: "whitespace before content-model operator")
+                    } else {
+                        let beforeWs = scanner.index
+                        scanner.skipWhitespace()
+                        if scanner.index != beforeWs {
+                            if let op = scanner.peek(), op == 0x2A || op == 0x2B || op == 0x3F { // '*', '+', '?'
+                                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                                      byteOffset: scanner.byteOffset, message: "whitespace before content-model operator")
+                            }
+                        }
                     }
                     break
                 }

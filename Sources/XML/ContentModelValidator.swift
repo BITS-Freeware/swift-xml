@@ -44,14 +44,15 @@ enum ContentModelValidator {
         }
         if p.hasPCDATA && p.hasOther {
             // Mixed content: #PCDATA must come first, all connectors '|',
-            // outer op '*', and no content particles or parenthesized groups
-            // (WFC: Mixed Content is #PCDATA and Names only).
+            // outer op '*' (required — WFC [51]: mixed content must be
+            // defined as zero or more), and no content particles or
+            // parenthesized groups (WFC: Mixed Content is #PCDATA and Names).
             if p.firstAtom != .pdata { return "first atom must be #PCDATA" }
             if !p.allPipeConnector { return "mixed connectors are used" }
             if p.topLevelParticle {
                 return "mixed content may not contain content particles or parenthesized names"
             }
-            if outerOp != nil && outerOp != .star {
+            if outerOp != .star {
                 return "mixed content must be defined as zero or more"
             }
             if pos != t.count { return "unexpected trailing tokens" }
