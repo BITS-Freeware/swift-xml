@@ -670,6 +670,33 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func endTagClosingElementOpenedOutsideEntityIsRejected() throws {
+        // Per §4.4.2, inside a parsed entity an end tag may only close an
+        // element that was opened inside the entity.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (foo)>\n<!ELEMENT foo (#PCDATA)>\n<!ENTITY e \"</foo><foo>\">\n]>\n<doc><foo>&e;</foo></doc>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func entityContentNestingIsEnforced() throws {
+        // Per §4.4.2, every element that starts inside a parsed entity must
+        // end inside it.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (foo)>\n<!ELEMENT foo EMPTY>\n<!ENTITY e \"<foo>\">\n]>\n<doc>&e;</doc>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func entityWithNestedElementParses() throws {
+        // An entity whose content nests correctly parses.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (foo)>\n<!ELEMENT foo (#PCDATA)>\n<!ENTITY e \"<foo>text</foo>\">\n]>\n<doc>&e;</doc>"
+        let ev = try events(xml)
+        #expect(ev == [
+            .elementStart(name: "doc", attributes: []),
+            .elementStart(name: "foo", attributes: []),
+            .text("text"),
+            .elementEnd(name: "foo"),
+            .elementEnd(name: "doc"),
+        ])
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves

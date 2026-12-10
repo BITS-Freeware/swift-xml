@@ -390,6 +390,14 @@ public final class XMLParser {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "mismatched end tag \(name)")
         }
+        // Per §4.4.2, inside a parsed entity an end tag may only close an
+        // element that was opened inside the entity: the element stack must
+        // not drop below the depth recorded when the entity was entered.
+        if let enteredDepth = entityElementDepths.last, elementStack.count <= enteredDepth {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "end tag closes an element opened outside the entity")
+        }
         elementStack.removeLast()
         popNamespaceScope()
         if elementStack.isEmpty {
