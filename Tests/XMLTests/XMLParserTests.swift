@@ -141,6 +141,16 @@ struct ParserCommentPItests {
         ])
     }
 
+    @Test func questionMarkInTextIsAllowed() throws {
+        // A bare '?' in text content is legal; only "<?" starts a PI.
+        let ev = try events("<a>why? ok</a>")
+        #expect(ev == [
+            .elementStart(name: "a", attributes: []),
+            .text("why? ok"),
+            .elementEnd(name: "a"),
+        ])
+    }
+
     @Test func cdataInBody() throws {
         let ev = try events("<a><![CDATA[x < y]]></a>")
         #expect(ev == [

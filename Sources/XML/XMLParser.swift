@@ -291,9 +291,6 @@ public final class XMLParser {
                     elementStack.append(tag.name)
                 }
                 return .elementStart(name: tag.name, attributes: tag.attributes)
-            case 0x3F: // '?' — not allowed in content
-                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                      byteOffset: scanner.byteOffset, message: "? not allowed in content")
             case 0x26: // '&'
                 return try readEntityOrCharRef()
             default:

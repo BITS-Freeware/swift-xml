@@ -47,9 +47,6 @@ o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
 o-p75fail1: M3: DTD validity not yet validated
 o-p75fail2: M3: DTD validity not yet validated
-pr-xml-little: M2/M3: not yet parsed
-pr-xml-utf-16: M2/M3: not yet parsed
-pr-xml-utf-8: M2/M3: not yet parsed
 rmt-e2e-18: M2/M3: not yet parsed
 rmt-e2e-34: M3: DTD validity not yet validated
 rmt-e2e-50: M2/M3: not yet parsed
