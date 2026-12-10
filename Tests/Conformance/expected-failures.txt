@@ -16,16 +16,7 @@ ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
 not-wf-sa-074: M3: DTD validity not yet validated
 not-wf-sa-083: M2/M3: external entity file missing from the suite tree
-not-wf-sa-090: M3: DTD validity not yet validated
-not-wf-sa-092: M3: DTD validity not yet validated
-not-wf-sa-103: M3: DTD validity not yet validated
 not-wf-sa-115: M3: DTD validity not yet validated
-not-wf-sa-116: M3: DTD validity not yet validated
-not-wf-sa-117: M3: DTD validity not yet validated
-not-wf-sa-119: M3: DTD validity not yet validated
-not-wf-sa-120: M3: DTD validity not yet validated
-not-wf-sa-153: M3: DTD validity not yet validated
-not-wf-sa-182: M3: DTD validity not yet validated
 o-p11pass1: M3: DTD validity not yet validated
 o-p53fail4: M3: DTD validation not fully implemented
 o-p60fail1: M3: DTD validation not fully implemented

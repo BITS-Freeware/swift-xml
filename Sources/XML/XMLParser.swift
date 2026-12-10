@@ -73,6 +73,11 @@ public final class XMLParser {
     /// in place; the current scanner is pushed here and restored when the
     /// entity's content is exhausted.
     private var entityStack: [(name: String, scanner: Scanner)] = []
+    /// The element-stack depth at which each entity frame was entered. Per
+    /// §4.4.2, every element that starts inside a parsed entity must end
+    /// inside it: when an entity's content is exhausted, the element stack
+    /// must be back to the depth it was at when the entity was entered.
+    private var entityElementDepths: [Int] = []
 
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
@@ -254,6 +259,15 @@ public final class XMLParser {
                 // outer context if there is one; otherwise the document ended
                 // in the body, which is a well-formedness error.
                 if !entityStack.isEmpty {
+                    // Per §4.4.2, every element that started inside the
+                    // entity must have ended inside it: the element stack must
+                    // be back to the depth recorded when the entity was entered.
+                    let enteredDepth = entityElementDepths.removeLast()
+                    if elementStack.count != enteredDepth {
+                        throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset,
+                                              message: "entity content does not nest: element left open inside entity")
+                    }
                     scanner = entityStack.removeLast().scanner
                     continue
                 }
@@ -619,13 +633,49 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
         scanner.advance()
-        // An external general entity is a *parsed* entity: its content (which
-        // may itself contain markup) is parsed in place. Splice it in.
-        if let decl = dtd?.entities[name], case .general = decl.kind,
-           decl.value == nil, decl.systemId != nil {
-            return try spliceExternalEntity(named: name)
+        // No External Entity References WFC (§3.1): a standalone="yes"
+        // document must not reference an entity declared in the external
+        // subset. This check happens before the entity is resolved or
+        // spliced, for both internal and external entities.
+        if standalone == "yes", externalEntityNames.contains(name) {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "standalone document references external entity " + name)
+        }
+        // A general parsed entity's content (which may itself contain markup)
+        // is parsed in place. Splice it in — for both external entities
+        // (fetched through the resolver) and internal entities (whose value
+        // is the replacement text).
+        if let decl = dtd?.entities[name], case .general = decl.kind {
+            if decl.value == nil, decl.systemId != nil {
+                return try spliceExternalEntity(named: name)
+            }
+            if let value = decl.value {
+                return try spliceInternalEntity(named: name, value: value)
+            }
         }
         return .text(try resolveNamedEntity(name))
+    }
+
+    /// Splice an internal general entity's replacement text into the parse at
+    /// the current position. The text is parsed as markup in place (an
+    /// internal general entity is a parsed entity). The current scanner is
+    /// saved on `entityStack` and restored by `nextInBody()` once the
+    /// entity's content is exhausted.
+    private func spliceInternalEntity(named name: String, value: String) throws -> XMLEvent {
+        // No Recursion WFC: a general parsed entity must not be recursively
+        // referenced.
+        if entityStack.contains(where: { $0.name == name }) {
+            throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "recursive reference to entity \(name)")
+        }
+        let scalars = value.unicodeScalars.map { UInt32($0.value) }
+        entityStack.append((name: name, scanner: scanner))
+        entityElementDepths.append(elementStack.count)
+        scanner = Scanner(DecodedDocument(scalars: scalars, encoding: scanner.encoding))
+        // Parse the first token of the entity content in place.
+        return try nextInBody()
     }
 
     /// Splice an external general entity's content into the parse at the
@@ -654,6 +704,7 @@ public final class XMLParser {
         }
         let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
         entityStack.append((name: name, scanner: scanner))
+        entityElementDepths.append(elementStack.count)
         scanner = try scannerForExternalEntity(bytes: bytes)
         // Parse the first token of the entity content in place.
         return try nextInBody()

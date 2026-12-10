@@ -177,6 +177,11 @@ struct DTDParser {
                 }
                 if value[i] == "&" {
                     var j = value.index(after: i)
+                    guard j < value.endIndex else {
+                        // A bare '&' at the end of the value.
+                        i = j
+                        continue
+                    }
                     if value[j] == "#" {
                         while j < value.endIndex && value[j] != ";" { j = value.index(after: j) }
                         if j < value.endIndex { j = value.index(after: j) }
@@ -663,6 +668,10 @@ struct DTDParser {
                     }
                 } else { i = value.index(after: i) }
             }
+            // Numeric character references in the entity value are expanded
+            // at declaration time (§4.5); named entity references and PE
+            // references are left for expansion when the entity is referenced.
+            let expanded = try expandNumericCharRefs(value)
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             // The first declaration of an entity is binding; a redeclaration
             // is ignored (valid-sa-086). Parameter and general entities live
@@ -670,7 +679,7 @@ struct DTDParser {
             if let existing = dtd.entities[name], existing.matchesKind(kind) {
                 // redeclaration of the same kind: ignored
             } else {
-                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: expanded, systemId: nil, publicId: nil)
             }
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
@@ -993,6 +1002,55 @@ struct DTDParser {
             scanner.advance()
         }
         return token
+    }
+
+    /// Expand numeric character references (`&#NN;` and `&#xNN;`) in a
+    /// string. Named entity references are left as-is (they are resolved
+    /// elsewhere). A reference to a non-Char value is rejected.
+    private func expandNumericCharRefs(_ value: String) throws -> String {
+        var result = ""
+        var i = value.startIndex
+        while i < value.endIndex {
+            guard value[i] == "&" else {
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            var j = value.index(after: i)
+            guard j < value.endIndex, value[j] == "#" else {
+                // Not a character reference; leave it as-is.
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            j = value.index(after: j)
+            var hex = false
+            if j < value.endIndex, value[j] == "x" || value[j] == "X" {
+                hex = true
+                j = value.index(after: j)
+            }
+            let digitStart = j
+            while j < value.endIndex, value[j].isNumber || (hex && "abcdefABCDEF".contains(value[j])) {
+                j = value.index(after: j)
+            }
+            guard j < value.endIndex, value[j] == ";", j > digitStart else {
+                // Unterminated or empty; leave the '&' as-is.
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            let digits = String(value[digitStart..<j])
+            guard let scalarValue = UInt32(digits, radix: hex ? 16 : 10),
+                  let scalar = Unicode.Scalar(scalarValue),
+                  Productions.isChar(scalarValue) else {
+                throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "invalid character reference in entity value")
+            }
+            result.unicodeScalars.append(scalar)
+            i = value.index(after: j)
+        }
+        return result
     }
 
     /// Read a name at a declaration position, expanding a leading parameter

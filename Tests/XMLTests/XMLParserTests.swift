@@ -673,12 +673,11 @@ struct DoctypeInternalSubsetTests {
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves
-        // to empty text.
+        // to no event at all (empty replacement text).
         let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY e \"\">\n<!ENTITY e \"<foo>\">\n]>\n<doc>&e;</doc>"
         let ev = try events(xml)
         #expect(ev == [
             .elementStart(name: "doc", attributes: []),
-            .text(""),
             .elementEnd(name: "doc"),
         ])
     }
@@ -691,7 +690,6 @@ struct DoctypeInternalSubsetTests {
         let ev = try events(xml)
         #expect(ev == [
             .elementStart(name: "doc", attributes: []),
-            .text(""),
             .elementEnd(name: "doc"),
         ])
     }
