@@ -815,6 +815,13 @@ struct DoctypeInternalSubsetTests {
         #expect(try parseAll(badEntity) >= 1)
     }
 
+    @Test func attlistRequiresWhitespaceAfterKeyword() throws {
+        // [53] `ATTLIST S Name`: whitespace is required after ATTLIST
+        // (ibm52n02).
+        let xml = "<!DOCTYPE root [\n<!ELEMENT root (#PCDATA)>\n<!ELEMENT a ANY>\n<!ATTLISTa attr1 ID #REQUIRED >\n]>\n<root>Any content</root>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments

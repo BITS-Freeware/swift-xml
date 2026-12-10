@@ -438,7 +438,15 @@ struct DTDParser {
 
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ATTLIST`
+        // [53] `ATTLIST S Name`: whitespace is required after ATTLIST
+        // (ibm52n02).
+        let beforeAttlist = scanner.index
         scanner.skipWhitespace()
+        if scanner.index == beforeAttlist {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "whitespace required after ATTLIST")
+        }
         // A parameter entity reference may stand for the element name (or a
         // fragment starting with it). Splice it into the token stream first.
         if scanner.peek() == 0x25 { // '%'
