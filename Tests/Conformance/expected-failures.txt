@@ -43,7 +43,6 @@ o-p11pass1: M3: DTD validity not yet validated
 o-p53fail4: M3: DTD validation not fully implemented
 o-p60fail1: M3: DTD validation not fully implemented
 o-p60fail2: M3: DTD validation not fully implemented
-o-p69pass1: M2/M3: not yet parsed
 o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
 o-p75fail1: M3: DTD validity not yet validated

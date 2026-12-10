@@ -734,11 +734,13 @@ struct DTDParser {
             // An external parameter entity may begin with a text declaration
             // (`<?xml ... ?>`), per XML §4.3.3. It is consumed and discarded
             // here: the internal subset does not carry a version or encoding
-            // that the text declaration could be checked against.
+            // that the text declaration could be checked against. A text
+            // declaration must not carry `standalone` (§4.3.1 [77]: only
+            // documents may have standalone declarations).
             if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) { // '<?xml'
                 let after = scanner.peekAt(5)
                 if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
-                    _ = try scanner.readXMLDecl()
+                    _ = try scanner.readTextDecl()
                 }
             }
             while !scanner.atEnd {
@@ -750,6 +752,14 @@ struct DTDParser {
                 }
                 if scanner.peek() == 0x25 { // '%' nested parameter entity
                     try expandParameterEntityInlineInternal(&dtd, depth: depth + 1)
+                    continue
+                }
+                if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                    try scanner.skipComment()
+                    continue
+                }
+                if scanner.matches([0x3C, 0x3F]) { // PI
+                    _ = try scanner.readPI()
                     continue
                 }
                 guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
@@ -788,6 +798,14 @@ struct DTDParser {
             }
             if scanner.peek() == 0x25 { // '%' nested parameter entity
                 try expandParameterEntityInlineInternal(&dtd, depth: depth + 1)
+                continue
+            }
+            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                try scanner.skipComment()
+                continue
+            }
+            if scanner.matches([0x3C, 0x3F]) { // PI
+                _ = try scanner.readPI()
                 continue
             }
             guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
