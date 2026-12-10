@@ -77,6 +77,25 @@ final class ConformanceHarnessTests: XCTestCase {
         XCTAssertTrue(violations.contains { $0.hasPrefix("not-wf-sa-001:") },
                       "expected a violation for not-wf-sa-001")
     }
+
+    func testVersionOneOneCaseIsOutOfScope() throws {
+        // The E50 line-endings erratum carries VERSION="1.1" and tests XML
+        // 1.1 behaviour; the XML 1.0 parser must not be held to it.
+        let c = ConformanceCase(id: "rmt-e2e-50", type: "valid", uri: "x.xml",
+                                base: "", entities: "none", output: nil, output3: nil,
+                                namespaces: false, recommendation: "XML1.0-errata2e",
+                                version: "1.1", edition: nil, sections: "",
+                                description: "", relativePath: "x.xml")
+        XCTAssertFalse(ConformanceHarness.isInScope(c),
+                       "VERSION=1.1 cases are out of scope")
+        let c10 = ConformanceCase(id: "x", type: "valid", uri: "x.xml",
+                                  base: "", entities: "none", output: nil, output3: nil,
+                                  namespaces: false, recommendation: "XML1.0-errata2e",
+                                  version: "1.0", edition: nil, sections: "",
+                                  description: "", relativePath: "x.xml")
+        XCTAssertTrue(ConformanceHarness.isInScope(c10),
+                      "VERSION=1.0 cases are in scope")
+    }
 }
 
 /// M0: no parser yet. Every case fails with "no parser yet".
