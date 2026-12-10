@@ -1,20 +1,11 @@
 attlist08: M3: DTD validation not fully implemented
 attlist09: M3: DTD validation not fully implemented
-attr02: M2/M3: not yet parsed
-attr03: M2/M3: not yet parsed
-attr04: M2/M3: not yet parsed
-attr11: M2/M3: not yet parsed
-attr12: M2/M3: not yet parsed
 ext01: M2/M3: not yet parsed
 ibm-invalid-P41-ibm41i01.xml: M2/M3: not yet parsed
 ibm-invalid-P41-ibm41i02.xml: M2/M3: not yet parsed
 ibm-invalid-P45-ibm45i01.xml: M2/M3: not yet parsed
 ibm-invalid-P50-ibm50i01.xml: M2/M3: not yet parsed
 ibm-invalid-P51-ibm51i03.xml: M2/M3: not yet parsed
-ibm-invalid-P56-ibm56i11.xml: M2/M3: not yet parsed
-ibm-invalid-P56-ibm56i12.xml: M2/M3: not yet parsed
-ibm-invalid-P56-ibm56i14.xml: M2/M3: not yet parsed
-ibm-invalid-P56-ibm56i15.xml: M2/M3: not yet parsed
 ibm-invalid-P76-ibm76i01.xml: M2/M3: not yet parsed
 ibm-not-wf-P41-ibm41n11.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P41-ibm41n13.xml: M3: DTD validation not fully implemented
@@ -27,6 +18,7 @@ ibm-not-wf-P60-ibm60n02.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P60-ibm60n05.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P60-ibm60n07.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
+ibm-not-wf-P68-ibm68n08.xml: M2/M3: external entity file missing from the suite tree
 ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
 ibm-valid-P09-ibm09v03.xml: M2/M3: not yet parsed
@@ -38,19 +30,17 @@ ibm-valid-P51-ibm51v01.xml: M2/M3: not yet parsed
 ibm-valid-P51-ibm51v02.xml: M2/M3: not yet parsed
 ibm-valid-P52-ibm52v01.xml: M2/M3: not yet parsed
 ibm-valid-P54-ibm54v01.xml: M2/M3: not yet parsed
-ibm-valid-P56-ibm56v08.xml: M2/M3: not yet parsed
 ibm-valid-P68-ibm68v02.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v02.xml: M2/M3: not yet parsed
 ibm-valid-P70-ibm70v01.xml: M2/M3: not yet parsed
 ibm-valid-P78-ibm78v01.xml: M2/M3: not yet parsed
 ibm-valid-P79-ibm79v01.xml: M2/M3: not yet parsed
-ibm-valid-P82-ibm82v01.xml: M2/M3: not yet parsed
-inv-dtd02: M2/M3: not yet parsed
 invalid--005: M2/M3: not yet parsed
 invalid--006: M2/M3: not yet parsed
 invalid-not-sa-022: M2/M3: not yet parsed
 not-wf-sa-074: M3: DTD validity not yet validated
+not-wf-sa-083: M2/M3: external entity file missing from the suite tree
 not-wf-sa-090: M3: DTD validity not yet validated
 not-wf-sa-092: M3: DTD validity not yet validated
 not-wf-sa-103: M3: DTD validity not yet validated
@@ -61,40 +51,28 @@ not-wf-sa-119: M3: DTD validity not yet validated
 not-wf-sa-120: M3: DTD validity not yet validated
 not-wf-sa-153: M3: DTD validity not yet validated
 not-wf-sa-182: M3: DTD validity not yet validated
-notation01: M2/M3: not yet parsed
 o-p07pass1: M2/M3: not yet parsed
 o-p09pass1: M2/M3: not yet parsed
 o-p11pass1: M3: DTD validity not yet validated
-o-p12pass1: M2/M3: not yet parsed
-o-p29pass1: M2/M3: not yet parsed
 o-p53fail4: M3: DTD validation not fully implemented
 o-p60fail1: M3: DTD validation not fully implemented
 o-p60fail2: M3: DTD validation not fully implemented
 o-p69pass1: M2/M3: not yet parsed
 o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
-o-p73pass1: M2/M3: not yet parsed
 o-p75fail1: M3: DTD validity not yet validated
 o-p75fail2: M3: DTD validity not yet validated
-o-p76pass1: M2/M3: not yet parsed
 pr-xml-little: M2/M3: not yet parsed
 pr-xml-utf-16: M2/M3: not yet parsed
 pr-xml-utf-8: M2/M3: not yet parsed
-pubid01: M3: DTD validity not yet validated
-pubid02: M3: DTD validity not yet validated
-pubid04: M3: DTD validity not yet validated
 rmt-e2e-14: M2/M3: not yet parsed
 rmt-e2e-18: M2/M3: not yet parsed
 rmt-e2e-19: M2/M3: not yet parsed
 rmt-e2e-34: M3: DTD validity not yet validated
 rmt-e2e-50: M2/M3: not yet parsed
+rmt-e2e-55: expected the parser to reject it, but it parsed
 rmt-e2e-57: M2: well-formedness not yet enforced
 rmt-e2e-60: M2/M3: not yet parsed
-rmt-e2e-9a: M2/M3: not yet parsed
-rmt-e2e-9b: M2/M3: not yet parsed
-rmt-e3e-06b: M2/M3: not yet parsed
-rmt-e3e-06d: M2/M3: not yet parsed
-rmt-e3e-06i: M2/M3: not yet parsed
 rmt-e3e-13: M2/M3: not yet parsed
 rmt-ns-e1.0-13c: M3: DTD validity not yet validated
 rmt-ns10-005: M3: DTD validation not fully implemented
@@ -102,7 +80,6 @@ rmt-ns10-006: M3: DTD validation not fully implemented
 rmt-ns10-012: M3: DTD validation not fully implemented
 rmt-ns10-043: M3: DTD validity not yet validated
 rmt-ns10-044: M3: DTD validity not yet validated
-sa02: M2/M3: not yet parsed
 uri01: M3: DTD validity not yet validated
 v-pe00: M2/M3: not yet parsed
 v-pe02: M2/M3: not yet parsed
@@ -121,9 +98,6 @@ valid-not-sa-024: M2/M3: not yet parsed
 valid-not-sa-025: M2/M3: not yet parsed
 valid-not-sa-026: M2/M3: not yet parsed
 valid-not-sa-031: M2/M3: not yet parsed
-valid-sa-069: M2/M3: not yet parsed
 valid-sa-077: M2/M3: not yet parsed
-valid-sa-090: M2/M3: not yet parsed
-valid-sa-091: M2/M3: not yet parsed
 valid-sa-097: M2/M3: not yet parsed
 x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed

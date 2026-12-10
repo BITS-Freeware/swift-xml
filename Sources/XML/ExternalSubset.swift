@@ -478,6 +478,7 @@ struct ExternalSubsetParser {
         }
         let name = try readName()
         scanner.skipWhitespace()
+        var isExternal = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 {
             let value = try readQuotedString()
             // EntityValue (§4.5): `&` is allowed only as an entity
@@ -515,6 +516,7 @@ struct ExternalSubsetParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
@@ -523,18 +525,23 @@ struct ExternalSubsetParser {
             let publicId = try readQuotedString()
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
         } else {
             throw err(.badExternalEntity, "expected entity value or SYSTEM/PUBLIC")
         }
         // Optional `NDATA notation` clause (unparsed external entities).
-        scanner.skipWhitespace()
-        if scanner.matches([0x4E, 0x44, 0x41, 0x54, 0x41]) { // NDATA
-            scanner.consume(5)
+        // NDataDecl is only valid after an external entity (SYSTEM or PUBLIC);
+        // a replacement-text entity must not have one.
+        if isExternal {
             scanner.skipWhitespace()
-            _ = try readName() // notation name
-            scanner.skipWhitespace()
+            if scanner.matches([0x4E, 0x44, 0x41, 0x54, 0x41]) { // NDATA
+                scanner.consume(5)
+                scanner.skipWhitespace()
+                _ = try readName() // notation name
+                scanner.skipWhitespace()
+            }
         }
         guard scanner.peek() == 0x3E else {
             throw err(.badExternalEntity, "expected > in ENTITY declaration")
@@ -551,10 +558,20 @@ struct ExternalSubsetParser {
         var publicId: String? = nil
         if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
+            // Production [85] `PublicID ::= 'PUBLIC' S PubidLiteral ...`:
+            // whitespace is required between the keyword and the literal.
+            let beforePublic = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == beforePublic {
+                throw err(.badExternalEntity, "whitespace required after PUBLIC in NOTATION declaration")
+            }
             publicId = try readQuotedString()
+            // Production [85]: the SYSTEM ID after a PUBLIC ID in a NOTATION
+            // declaration is optional.
             scanner.skipWhitespace()
-            systemId = try readQuotedString()
+            if let c = scanner.peek(), c == 0x22 || c == 0x27 { // a quoted string follows
+                systemId = try readQuotedString()
+            }
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
             scanner.skipWhitespace()

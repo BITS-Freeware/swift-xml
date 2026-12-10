@@ -542,6 +542,7 @@ struct DTDParser {
                                       byteOffset: scanner.byteOffset, message: "space required between entity name and value")
         }
         // Value: internal (quoted) or external (SYSTEM/PUBLIC).
+        var isExternal = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
             let value = try readQuotedString()
             if value.contains("%") {
@@ -578,6 +579,7 @@ struct DTDParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
@@ -585,6 +587,7 @@ struct DTDParser {
             scanner.skipWhitespace()
             let publicId = try readQuotedString()
             let (pub, sys) = try readPublicSystemPair(publicId: publicId)
+            isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: sys, publicId: pub)
         } else {
@@ -592,6 +595,28 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "expected entity value or SYSTEM/PUBLIC")
         }
         // Production [70] `... S? '>'`: whitespace may precede '>'.
+        // An external entity may carry an optional `NDATA notation` clause
+        // ([70] entityDecl: ... | SYSTEM S sysliteral S? NDATA S Name S? '>').
+        // NDataDecl is only valid after an external entity (SYSTEM or PUBLIC);
+        // a replacement-text entity must not have one.
+        if !isParameter && isExternal {
+            let beforeNdata = scanner.index
+            scanner.skipWhitespace()
+            if scanner.matches([0x4E, 0x44, 0x41, 0x54, 0x41]) { // NDATA
+                if scanner.index == beforeNdata {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                         byteOffset: scanner.byteOffset, message: "whitespace required before NDATA")
+                }
+                scanner.consume(5)
+                let afterNdata = scanner.index
+                scanner.skipWhitespace()
+                if scanner.index == afterNdata {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                         byteOffset: scanner.byteOffset, message: "whitespace required after NDATA")
+                }
+                _ = try readName()
+            }
+        }
         scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else { // '>'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
@@ -604,22 +629,47 @@ struct DTDParser {
 
     private mutating func parseNotationDecl(_ dtd: inout DTD) throws {
         scanner.consume(10) // `<!NOTATION`
+        let beforeNotationName = scanner.index
         scanner.skipWhitespace()
+        if scanner.index == beforeNotationName && scanner.peek() != 0x3E { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset, message: "whitespace required after NOTATION in NOTATION declaration")
+        }
         let name = try readName()
+        let beforeNotationId = scanner.index
         scanner.skipWhitespace()
+        if scanner.index == beforeNotationId && scanner.peek() != 0x3E { // '>'
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset, message: "whitespace required between notation name and ID")
+        }
         var systemId: String? = nil
         var publicId: String? = nil
+        var hasId = false
         if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
+            // Production [85] `PublicID ::= 'PUBLIC' S PubidLiteral ...`:
+            // whitespace is required between the keyword and the literal.
+            let beforePublic = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == beforePublic {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "whitespace required after PUBLIC in NOTATION declaration")
+            }
             let raw = try readQuotedString()
-            let (pub, sys) = try readPublicSystemPair(publicId: raw)
+            let (pub, sys) = try readNotationPublicSystemPair(publicId: raw)
             publicId = pub
             systemId = sys
+            hasId = true
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
             scanner.skipWhitespace()
             systemId = try readQuotedString()
+            hasId = true
+        }
+        if !hasId {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset, message: "NOTATION declaration requires SYSTEM or PUBLIC")
         }
         // Production [83] `... S? '>'`: whitespace may precede '>'.
         scanner.skipWhitespace()
@@ -713,6 +763,14 @@ struct DTDParser {
             throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "public identifier must not contain [")
         }
+        // PubidLiteral [12]: every character must be a PubidChar.
+        for s in raw.unicodeScalars {
+            if !Productions.isPubidChar(s.value) {
+                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "invalid character in public identifier")
+            }
+        }
         return raw
     }
 
@@ -725,6 +783,20 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "whitespace required between public and system IDs")
         }
         let systemId = try readQuotedString()
+        return (publicId, systemId)
+    }
+
+    /// Reads a PUBLIC ID followed by an *optional* SYSTEM ID, as in a NOTATION
+    /// declaration (production [85] `PublicID ::= 'PUBLIC' S PubidLiteral S?
+    /// SystemLiteral`). Returns `(publicId, systemId?)`; `systemId` is `nil`
+    /// when the declaration ends right after the PUBLIC ID.
+    private mutating func readNotationPublicSystemPair(publicId raw: String) throws -> (String, String?) {
+        let publicId = try parsePublicId(raw)
+        scanner.skipWhitespace()
+        var systemId: String? = nil
+        if let c = scanner.peek(), c == 0x22 || c == 0x27 { // a quoted string follows
+            systemId = try readQuotedString()
+        }
         return (publicId, systemId)
     }
 

@@ -107,4 +107,82 @@ public enum Productions {
         }
         return true
     }
+
+    /// `PubidChar` — the characters allowed in a `PubidLiteral` ([12]).
+    ///
+    ///   PubidChar ::= #x20 | #xD | #xA | letter | digit | `'` | `(` | `)`
+    ///             | `+` | `,` | `-` | `.` | `/` | `:` | `=` | `?` | `;`
+    ///             | `!` | `*` | `#` | `%` | `_` | `@` | `$`
+    ///
+    /// `letter` and `digit` follow the Unicode general categories (the
+    /// productions' own definitions of those word classes).
+    public static func isPubidChar(_ c: UInt32) -> Bool {
+        switch c {
+        case 0x20, 0xD, 0xA: // #x20 | #xD | #xA
+            return true
+        case 0x27: // '
+            return true
+        case 0x28, 0x29: // ( )
+            return true
+        case 0x2B: // +
+            return true
+        case 0x2C: // ,
+            return true
+        case 0x2D: // -
+            return true
+        case 0x2E: // .
+            return true
+        case 0x2F: // /
+            return true
+        case 0x3A: // :
+            return true
+        case 0x3D: // =
+            return true
+        case 0x3F: // ?
+            return true
+        case 0x3B: // ;
+            return true
+        case 0x21: // !
+            return true
+        case 0x2A: // *
+            return true
+        case 0x23: // #
+            return true
+        case 0x25: // %
+            return true
+        case 0x5F: // _
+            return true
+        case 0x40: // @
+            return true
+        case 0x24: // $
+            return true
+        default:
+            return isLetter(c) || isDigit(c)
+        }
+    }
+
+    /// A Unicode letter (general categories L*, or `isLetter` for ASCII).
+    private static func isLetter(_ c: UInt32) -> Bool {
+        if c < 0x80 {
+            return (0x41...0x5A).contains(c) || (0x61...0x7A).contains(c) // A-Z a-z
+        }
+        // Use the Unicode scalar's general category. Swift exposes this via
+        // the `Unicode.Scalar` properties on macOS/Linux.
+        guard let s = Unicode.Scalar(c) else { return false }
+        let cat = s.properties.generalCategory
+        return cat == .uppercaseLetter
+            || cat == .lowercaseLetter
+            || cat == .titlecaseLetter
+            || cat == .modifierLetter
+            || cat == .otherLetter
+    }
+
+    /// A Unicode digit (general category Nd, or `isNumber` for ASCII).
+    private static func isDigit(_ c: UInt32) -> Bool {
+        if c < 0x80 {
+            return (0x30...0x39).contains(c) // 0-9
+        }
+        guard let s = Unicode.Scalar(c) else { return false }
+        return s.properties.generalCategory == .decimalNumber
+    }
 }

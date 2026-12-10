@@ -437,6 +437,99 @@ struct DoctypeInternalSubsetTests {
         let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 NOTATION(n) #IMPLIED>\n]>\n<doc/>"
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
+
+    @Test func entityDeclWithNdataParses() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY e SYSTEM \"e.sys\" NDATA n>\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func entityDeclMissingSpaceBeforeNdataIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY e SYSTEM \"e.sys\"NDATA n>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func entityDeclMissingSpaceAfterNdataIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY e SYSTEM \"e.sys\" NDATAN>\n]>\n<doc/>"
+        // NDATA glued to the notation name (no space after NDATA) is not-wf.
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func notationDeclRequiresSystemOrPublic() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n >\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func notationDeclMissingSpaceAfterKeywordIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATIONn SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func notationDeclMissingSpaceBetweenNameAndIdIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION nSYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func notationDeclPublicOnlyParses() throws {
+        // Production [85]: a NOTATION declaration's SYSTEM ID is optional,
+        // so `<!NOTATION n PUBLIC "whatever">` is well-formed.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC \"whatever\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func notationDeclPublicWithSystemParses() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC \"whatever\" \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func notationDeclPublicOnlyInExternalSubsetParses() throws {
+        // Same rule applies in an external subset.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        #expect(try eventsWithExternal(xml, dtd: "<!NOTATION n PUBLIC \"whatever\">\n").count == 2)
+    }
+
+    @Test func notationDeclPublicWithoutSystemIdParses() throws {
+        // Production [85]: the SYSTEM ID after a PUBLIC ID is optional.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC \"-//W3//DTD XML 1.0//EN\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func notationDeclPublicMissingSpaceBeforePubidIsRejected() throws {
+        // Production [85]: `PublicID ::= 'PUBLIC' S PubidLiteral ...` — the
+        // whitespace between PUBLIC and the literal is required.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC\"-//W3//DTD XML 1.0//EN\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func publicIdWithInvalidCharIsRejected() throws {
+        // PubidLiteral [12]: every character must be a PubidChar. A literal
+        // `<` is not a PubidChar.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC \"<\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func publicIdWithTabIsRejected() throws {
+        // Tab is not a PubidChar.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n PUBLIC \"\\t\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func publicIdWithEntityRefIsRejected() throws {
+        // An entity reference is not a PubidChar.
+        let xml = "<!DOCTYPE doc [\n<!ENTITY e \"x\">\n<!NOTATION n PUBLIC \"&e;\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func internalEntityWithNdataIsRejected() throws {
+        // Production [70]: NDataDecl is only valid after an external entity
+        // (SYSTEM or PUBLIC), never after a replacement-text entity.
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ENTITY e \"text\" NDATA n>\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func externalEntityWithNdataParses() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ENTITY e SYSTEM \"e.bin\" NDATA n>\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
 }
 
 /// A resolver that serves a fixed external DTD subset for a given system ID.
