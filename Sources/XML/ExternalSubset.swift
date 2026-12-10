@@ -610,6 +610,8 @@ struct ExternalSubsetParser {
                 scanner.skipWhitespace()
             }
         }
+        // Production [70] `... S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else {
             throw err(.badExternalEntity, "expected > in ENTITY declaration")
         }

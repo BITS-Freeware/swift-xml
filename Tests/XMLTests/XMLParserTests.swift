@@ -572,6 +572,13 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(xml).count == 2)
     }
 
+    @Test func entityDeclWithSpaceBeforeCloseParses() throws {
+        // Production [70] `... S? '>'`: whitespace may precede '>'.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ENTITY % pe \"abc\" >\n<!ELEMENT doc (#PCDATA)>\n"
+        #expect(try eventsWithExternal(xml, dtd: dtd).count == 2)
+    }
+
     @Test func peReferenceInInternalEntityValueIsRejected() throws {
         // WFC: PEs in Internal Subset (§2.8): a PEReference may not occur
         // inside an entity declaration in the internal subset.
