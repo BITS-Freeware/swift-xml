@@ -771,7 +771,11 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
         }
         // An external parameter entity (SYSTEM or PUBLIC): fetch its content
-        // through the resolver and parse it as markup declarations.
+        // through the resolver and parse it as markup declarations. The
+        // content is parsed with the external-subset parser, which allows
+        // PEReferences in entity values (the W3C conformance suite treats
+        // such declarations inside external PEs as well-formed; the §2.8
+        // WFC applies to the internal subset itself, not to fetched PEs).
         if let systemId = decl.systemId {
             guard let resolver = config.externalEntityResolver else {
                 throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
@@ -784,52 +788,45 @@ struct DTDParser {
             let saved = scanner
             scanner = Scanner(doc)
             // An external parameter entity may begin with a text declaration
-            // (`<?xml ... ?>`), per XML §4.3.3. It is consumed and discarded
-            // here: the internal subset does not carry a version or encoding
-            // that the text declaration could be checked against. A text
-            // declaration must not carry `standalone` (§4.3.1 [77]: only
-            // documents may have standalone declarations).
+            // (`<?xml ... ?>`), per XML §4.3.3. The text declaration must be
+            // the very first construct in the entity: no whitespace may
+            // precede it. If the entity starts with whitespace followed by
+            // `<?xml`, the text declaration is not first and the entity is
+            // not well-formed.
             if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) { // '<?xml'
                 let after = scanner.peekAt(5)
                 if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
                     _ = try scanner.readTextDecl()
                 }
-            }
-            while !scanner.atEnd {
+            } else {
+                // Skip whitespace and check whether a text declaration follows.
+                let beforeWs = scanner.index
                 scanner.skipWhitespace()
-                if scanner.atEnd { break }
-                if scanner.matches([0x3C, 0x21, 0x5B]) { // '<!['
-                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")
+                if scanner.index != beforeWs && scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
+                    let after = scanner.peekAt(5)
+                    if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
+                        throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset,
+                                              message: "text declaration must be the first construct in an external entity")
+                    }
                 }
-                if scanner.peek() == 0x25 { // '%' nested parameter entity
-                    try expandParameterEntityInlineInternal(&dtd, depth: depth + 1)
-                    continue
-                }
-                if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
-                    try scanner.skipComment()
-                    continue
-                }
-                if scanner.matches([0x3C, 0x3F]) { // PI
-                    _ = try scanner.readPI()
-                    continue
-                }
-                guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
-                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset, message: "parameter entity expansion must contain only markup declarations")
-                }
-                if scanner.matches([0x3C, 0x21, 0x45, 0x4C, 0x45, 0x4D, 0x45, 0x4E, 0x54]) { // ELEMENT
-                    try parseElementDecl(&dtd)
-                } else if scanner.matches([0x3C, 0x21, 0x41, 0x54, 0x54, 0x4C, 0x49, 0x53, 0x54]) { // ATTLIST
-                    try parseAttlistDecl(&dtd)
-                } else if scanner.matches([0x3C, 0x21, 0x45, 0x4E, 0x54, 0x49, 0x54, 0x59]) { // ENTITY
-                    try parseEntityDecl(&dtd)
-                } else if scanner.matches([0x3C, 0x21, 0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
-                    try parseNotationDecl(&dtd)
-                } else {
-                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset, message: "unknown markup declaration in internal subset")
-                }
+                scanner = Scanner(doc) // reset to the start
+            }
+            var subParser = ExternalSubsetParser(scanner: scanner, initialDTD: dtd,
+                                                 resolver: resolver)
+            let subDTD = try subParser.parse()
+            // Merge the external PE's declarations into the DTD being built.
+            for (name, entity) in subDTD.entities where dtd.entities[name] == nil {
+                dtd.entities[name] = entity
+            }
+            for (name, element) in subDTD.elements where dtd.elements[name] == nil {
+                dtd.elements[name] = element
+            }
+            for (name, attrs) in subDTD.attributes where dtd.attributes[name] == nil {
+                dtd.attributes[name] = attrs
+            }
+            for (name, notation) in subDTD.notations where dtd.notations[name] == nil {
+                dtd.notations[name] = notation
             }
             scanner = saved
             return

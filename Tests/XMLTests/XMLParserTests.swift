@@ -615,6 +615,39 @@ struct DoctypeInternalSubsetTests {
         #expect(count == 2)
     }
 
+    @Test func externalPEEntityValueWithPEReferenceParses() throws {
+        // An external parameter entity may declare an entity whose value
+        // contains a PEReference (§2.8 applies to the internal subset, not
+        // to fetched external PEs).
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc>&e;</doc>"
+        let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY % pe SYSTEM \"pe.ent\">\n%pe;\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "doc.dtd": Array(dtd.utf8),
+            "pe.ent": Array("<!ENTITY % x \"v\">\n<!ENTITY e \"%x;\">\n".utf8),
+        ])
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 3) // elementStart, text, elementEnd
+    }
+
+    @Test func externalPETextDeclAfterWhitespaceIsRejected() throws {
+        // A text declaration must be the very first construct in an external
+        // entity: whitespace before it is not well-formed.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ENTITY % pe SYSTEM \"pe.ent\">\n%pe;\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "doc.dtd": Array(dtd.utf8),
+            "pe.ent": Array("\n<?xml version=\"1.0\"?>\n".utf8),
+        ])
+        #expect(throws: XMLParserError.self) {
+            let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+            while try p.next() != nil {}
+        }
+    }
+
     @Test func emptyExternalParameterEntityAsDefaultParses() throws {
         // An empty external parameter entity used as an ATTLIST default
         // value: the splice leaves only the separating space, and the
