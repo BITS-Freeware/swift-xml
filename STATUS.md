@@ -2,6 +2,7 @@
 
 - **Current milestone:** M3 (DTDs, entities and validity) — starting.
 - **M2 done:** M2 namespace well-formedness (2026-12-06): enforce the Namespaces-in-XML-1.0 well-formedness constraints so all 14 in-scope `NS1.0` not-wf cases are rejected (QName syntax, reserved xml/xmlns prefixes+URIs, unbound prefixes, 1.1-style unbinding, attribute uniqueness by expanded name, PI-target colon). Namespace processing is gated on a new `namespaceAware` flag (harness sets it from the catalog's `NAMESPACE` attr). Conformance 1425/2312 (not-wf 1326/1326 — all not-wf now pass); 887 expected failures, harness consistent. **M2 is complete:** every non-DTD `not-wf` case is rejected (1326/1326) and there are no non-DTD `valid` cases (all 729 in-scope valid cases use a DOCTYPE, which is M3).
+- **Last done:** 2026-12-10: M3 — parameter entity splicing into the token stream: a `%name;` inside an ATTLIST may stand for a whole attribute-declaration fragment; `Scanner.splice` replaces the reference with the PE's expansion and parsing continues from the expansion's start; fixes rmt-e2e-14; conformance 1919/2002 (valid 698/729, invalid 223/229, error 20/27, not-wf 978/1017); 83 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — parameter entities at declaration name positions: [30] decldecl allows `%name;` where a Name is expected (element type, attribute name); the external-subset parser expands them through declared PEs (expansion must be a single valid Name); fixes valid-not-sa-020; 2 new unit tests; conformance 1918/2002 (valid 698/729, invalid 222/229, error 20/27, not-wf 978/1017); 84 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — external parameter entities: `<!ENTITY % pe SYSTEM "...">` referenced in an external subset is fetched via the resolver and parsed as markup declarations (fixes valid-not-sa-004/005); without a resolver such references are rejected; 1 new unit test; conformance 1917/2002 (valid 697/729, invalid 222/229, error 20/27, not-wf 978/1017); 85 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — content-model whitespace and mixed-content WFC: [46] `contentSpec S? '>'` now allows whitespace before `>` after a closing group (fixes 10 ibm P40/P41/P45/P47/P51/P52/P54 cases); WFC [51] requires mixed content to be `*` (fixes ibm51n05 not-wf); 3 new unit tests; conformance 1915/2002 (valid 695/729, invalid 222/229, error 20/27, not-wf 978/1017); 87 expected-failures; check.sh OK.
@@ -42,6 +43,7 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 ## Log
 
+- 2026-12-10: M3 — PE splicing into token stream (Scanner.splice); rmt-e2e-14 fixed; conformance 1919/2002; 83 expected-failures.
 - 2026-12-10: M3 — PE expansion at declaration name positions ([30]); valid-not-sa-020 fixed; 2 unit tests; conformance 1918/2002; 84 expected-failures.
 - 2026-12-10: M3 — external parameter entities fetched via resolver; 2 valid cases fixed; 1 unit test; conformance 1917/2002; 85 expected-failures.
 - 2026-12-10: M3 — content-model whitespace before `>` ([46]) + mixed-content `*` WFC ([51]); 10 cases fixed + ibm51n05 rejected; 3 unit tests; conformance 1915/2002; 87 expected-failures.
