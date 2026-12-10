@@ -5,7 +5,6 @@ not-wf-sa-083: M2/M3: external entity file missing from the suite tree
 o-p11pass1: M3: DTD validity not yet validated
 rmt-e2e-18: M2/M3: not yet parsed
 rmt-e2e-34: M3: DTD validity not yet validated
-rmt-e2e-55: expected the parser to reject it, but it parsed
 rmt-e2e-57: M2: well-formedness not yet enforced
 rmt-ns-e1.0-13c: M3: DTD validity not yet validated
 rmt-ns10-005: M3: DTD validation not fully implemented

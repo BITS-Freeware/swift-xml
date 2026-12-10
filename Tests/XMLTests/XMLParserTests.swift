@@ -760,6 +760,21 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(noSpacePub) }
     }
 
+    @Test func referenceToUnparsedEntityInEntityValueIsRejected() throws {
+        // Erratum E55: a reference to an unparsed entity (NDATA) in an
+        // entity value is an error (rmt-e2e-55).
+        let xml = """
+        <!DOCTYPE foo [
+        <!ELEMENT foo ANY>
+        <!ENTITY e "an &unparsed; entity">
+        <!NOTATION gif SYSTEM "file:///usr/X11R6/bin/xv">
+        <!ENTITY unparsed SYSTEM "xyzzy" NDATA gif>
+        ]>
+        <foo/>
+        """
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments

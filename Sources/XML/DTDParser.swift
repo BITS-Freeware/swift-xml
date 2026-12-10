@@ -18,6 +18,8 @@ struct EntityDecl {
     let systemId: String?
     /// The public identifier (external entities only).
     let publicId: String?
+    /// True when the entity was declared with an `NDATA` clause (unparsed).
+    var isUnparsed: Bool = false
 
     enum Kind {
         case general
@@ -191,7 +193,14 @@ struct DTDParser {
                         if j < value.endIndex { j = value.index(after: j) }
                         if ref == "lt" || ref == "gt" || ref == "amp" || ref == "apos" || ref == "quot" {
                             // predefined
-                        } else if dtd.entities[ref]?.kind == .general {
+                        } else if let refDecl = dtd.entities[ref], refDecl.kind == .general {
+                            // Erratum E55: a reference to an unparsed entity
+                            // (NDATA) in an entity value is an error.
+                            if refDecl.isUnparsed {
+                                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                                      byteOffset: scanner.byteOffset,
+                                                      message: "reference to unparsed entity \(ref) in entity value")
+                            }
                             try dfs(ref)
                         } else if dtd.entities[ref] != nil {
                             // parameter entity ref in internal entity value: skip
@@ -664,6 +673,7 @@ struct DTDParser {
         }
         // Value: internal (quoted) or external (SYSTEM/PUBLIC).
         var isExternal = false
+        var hasNData = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
             let value = try readQuotedString()
             // WFC: PEs in Internal Subset (§2.8): a PEReference may not occur
@@ -766,6 +776,7 @@ struct DTDParser {
                                          byteOffset: scanner.byteOffset, message: "whitespace required after NDATA")
                 }
                 _ = try readName()
+                hasNData = true
             }
         }
         scanner.skipWhitespace()
@@ -774,6 +785,11 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "expected > in ENTITY declaration")
         }
         scanner.advance()
+        // Mark the entity unparsed when an NDATA clause was present.
+        if hasNData, var decl = dtd.entities[name] {
+            decl.isUnparsed = true
+            dtd.entities[name] = decl
+        }
     }
 
     // MARK: - Notation declarations
