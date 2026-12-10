@@ -400,6 +400,13 @@ struct ExternalSubsetParser {
                 scanner.advance()
                 break
             }
+            // A parameter entity reference may stand for a whole attribute
+            // declaration fragment (e.g. `%e;` expanding to `a1 CDATA "v1"`).
+            // Splice the expansion into the token stream and continue.
+            if c == 0x25 { // '%'
+                try splicePEReferenceIntoStream(&dtd)
+                continue
+            }
             let attrName = try readDeclName(dtd: dtd)
             scanner.skipWhitespace()
             let type = try readAttType()
@@ -689,6 +696,26 @@ struct ExternalSubsetParser {
             throw err(.badExternalEntity, "empty name in external subset")
         }
         return name
+    }
+
+    /// Splice a parameter entity reference at the current position into the
+    /// token stream: the `%name;` text is replaced by the PE's expansion, and
+    /// the scanner continues parsing from the start of the expansion. Used
+    /// where a PE may stand for a whole declaration fragment (attribute
+    /// declaration lists, default values).
+    private mutating func splicePEReferenceIntoStream(_ dtd: inout DTD) throws {
+        let start = scanner.index
+        scanner.advance() // consume '%'
+        let peName = try readName()
+        guard scanner.peek() == 0x3B else { // ';'
+            throw err(.badExternalEntity, "expected ; after parameter entity reference")
+        }
+        scanner.advance()
+        let end = scanner.index
+        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        scanner.splice(start, end, with: value.unicodeScalars.map { UInt32($0.value) })
     }
 
     /// Read a name at a declaration position, expanding a leading parameter

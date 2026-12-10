@@ -26,7 +26,7 @@ internal func xmlScalar(_ c: UInt32) -> Unicode.Scalar {
 
 /// A forward-only scanner over a decoded XML document.
 public struct Scanner {
-    let scalars: [UInt32]
+    var scalars: [UInt32]
     let encoding: Encoding
 
     /// 0-based position in the scalar array.
@@ -45,6 +45,50 @@ public struct Scanner {
         self.line = 1
         self.column = 1
         self.byteOffset = 0
+    }
+
+    /// Replace the scalars from `start` (inclusive) to `end` (exclusive) with
+    /// `replacement`, keeping the current position anchored at `start`. Used
+    /// to splice a parameter entity's expansion into the token stream at a
+    /// reference position (the scanner then continues parsing the expanded
+    /// text in place). Line/column/byteOffset are recomputed from the start of
+    /// the document, which is acceptable for DTD-subset parsing where exact
+    /// positions in errors are diagnostic only.
+    public mutating func splice(_ start: Int, _ end: Int, with replacement: [UInt32]) {
+        var out: [UInt32] = []
+        out.reserveCapacity(scalars.count - (end - start) + replacement.count)
+        out.append(contentsOf: scalars[0..<start])
+        out.append(contentsOf: replacement)
+        out.append(contentsOf: scalars[end...])
+        scalars = out
+        index = min(start, scalars.count)
+        recomputePosition()
+    }
+
+    /// Recompute line, column and byteOffset by scanning from the start.
+    private mutating func recomputePosition() {
+        line = 1
+        column = 1
+        byteOffset = 0
+        var i = 0
+        while i < index {
+            let c = scalars[i]
+            byteOffset += encoding.byteWidth(of: c)
+            if c == 0x0A {
+                line += 1
+                column = 1
+            } else if c == 0x0D {
+                if i + 1 < scalars.count, scalars[i + 1] == 0x0A {
+                    byteOffset += encoding.byteWidth(of: 0x0A)
+                    i += 1
+                }
+                line += 1
+                column = 1
+            } else {
+                column += 1
+            }
+            i += 1
+        }
     }
 
     /// Whether the scanner has reached the end of the document.
