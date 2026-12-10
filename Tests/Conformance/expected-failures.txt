@@ -23,7 +23,6 @@ ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v02.xml: M2/M3: not yet parsed
 ibm-valid-P70-ibm70v01.xml: M2/M3: not yet parsed
 ibm-valid-P78-ibm78v01.xml: M2/M3: not yet parsed
-ibm-valid-P79-ibm79v01.xml: M2/M3: not yet parsed
 invalid--005: M2/M3: not yet parsed
 invalid--006: M2/M3: not yet parsed
 invalid-not-sa-022: M2/M3: not yet parsed
@@ -68,12 +67,8 @@ rmt-ns10-044: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
 v-pe02: M2/M3: not yet parsed
 valid-ext-sa-008: M2/M3: not yet parsed
-valid-not-sa-003: M2/M3: not yet parsed
-valid-not-sa-011: M2/M3: not yet parsed
-valid-not-sa-012: M2/M3: not yet parsed
+valid-not-sa-003: M3: empty external PE as ATTLIST default value not yet handled
 valid-not-sa-021: M2/M3: not yet parsed
 valid-not-sa-023: M2/M3: not yet parsed
-valid-not-sa-026: M2/M3: not yet parsed
 valid-sa-077: M2/M3: not yet parsed
-valid-sa-097: M2/M3: not yet parsed
 x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed

@@ -714,7 +714,65 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "expected ; after parameter entity reference")
         }
         scanner.advance()
-        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+        guard let decl = dtd.entities[peName], decl.kind == .parameter else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
+        }
+        // An external parameter entity (SYSTEM or PUBLIC): fetch its content
+        // through the resolver and parse it as markup declarations.
+        if let systemId = decl.systemId {
+            guard let resolver = config.externalEntityResolver else {
+                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "external parameter entity " + peName + " requires an externalEntityResolver")
+            }
+            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+            let encoding = try Encoding.detectValidated(from: bytes)
+            let doc = try encoding.decode(bytes)
+            let saved = scanner
+            scanner = Scanner(doc)
+            // An external parameter entity may begin with a text declaration
+            // (`<?xml ... ?>`), per XML §4.3.3. It is consumed and discarded
+            // here: the internal subset does not carry a version or encoding
+            // that the text declaration could be checked against.
+            if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) { // '<?xml'
+                let after = scanner.peekAt(5)
+                if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
+                    _ = try scanner.readXMLDecl()
+                }
+            }
+            while !scanner.atEnd {
+                scanner.skipWhitespace()
+                if scanner.atEnd { break }
+                if scanner.matches([0x3C, 0x21, 0x5B]) { // '<!['
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "unexpected [ in internal subset")
+                }
+                if scanner.peek() == 0x25 { // '%' nested parameter entity
+                    try expandParameterEntityInlineInternal(&dtd, depth: depth + 1)
+                    continue
+                }
+                guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "parameter entity expansion must contain only markup declarations")
+                }
+                if scanner.matches([0x3C, 0x21, 0x45, 0x4C, 0x45, 0x4D, 0x45, 0x4E, 0x54]) { // ELEMENT
+                    try parseElementDecl(&dtd)
+                } else if scanner.matches([0x3C, 0x21, 0x41, 0x54, 0x54, 0x4C, 0x49, 0x53, 0x54]) { // ATTLIST
+                    try parseAttlistDecl(&dtd)
+                } else if scanner.matches([0x3C, 0x21, 0x45, 0x4E, 0x54, 0x49, 0x54, 0x59]) { // ENTITY
+                    try parseEntityDecl(&dtd)
+                } else if scanner.matches([0x3C, 0x21, 0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
+                    try parseNotationDecl(&dtd)
+                } else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset, message: "unknown markup declaration in internal subset")
+                }
+            }
+            scanner = saved
+            return
+        }
+        guard let value = decl.value else {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
         }

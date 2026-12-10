@@ -734,10 +734,26 @@ struct ExternalSubsetParser {
         }
         scanner.advance()
         let end = scanner.index
-        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+        guard let decl = dtd.entities[peName], decl.kind == .parameter else {
             throw err(.badExternalEntity, "undefined parameter entity " + peName)
         }
-        scanner.splice(start, end, with: value.unicodeScalars.map { UInt32($0.value) })
+        // An external parameter entity: fetch its content through the
+        // resolver and splice the fetched text into the token stream.
+        let text: String
+        if let systemId = decl.systemId {
+            guard let resolver else {
+                throw err(.badExternalEntity, "external parameter entity " + peName + " requires an externalEntityResolver")
+            }
+            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+            let encoding = try Encoding.detectValidated(from: bytes)
+            let doc = try encoding.decode(bytes)
+            text = String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) })
+        } else if let value = decl.value {
+            text = value
+        } else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        scanner.splice(start, end, with: text.unicodeScalars.map { UInt32($0.value) })
     }
 
     /// Read a name at a declaration position, expanding a leading parameter
