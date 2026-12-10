@@ -39,17 +39,20 @@ struct ExternalSubsetParser {
     mutating func parse() throws -> DTD {
         var dtd = initialDTD
         var sawTextDecl = false
+        var sawContent = false
         while true {
             scanner.skipWhitespace()
             if scanner.atEnd { break }
             // Conditional section delimiters.
             if scanner.matches([0x3C, 0x21, 0x5B]) { // '<' '!' '['
+                sawContent = true
                 try parseConditionalSection(&dtd)
                 continue
             }
             // A parameter-entity reference anywhere a markup declaration can
             // appear: expand and re-parse its expansion inline.
             if scanner.peek() == 0x25 { // '%'
+                sawContent = true
                 try expandParameterEntityInline(&dtd, depth: 0)
                 continue
             }
@@ -58,14 +61,30 @@ struct ExternalSubsetParser {
                 if sawTextDecl {
                     throw err(.badExternalEntity, "more than one text declaration")
                 }
+                if sawContent {
+                    throw err(.badExternalEntity, "text declaration must be the first construct in an external subset")
+                }
                 sawTextDecl = true
                 try parseTextDecl()
+                continue
+            }
+            // A comment or PI is allowed anywhere a markup declaration can go
+            // ([29] markupdecl includes Comment and PI; [31] extSubsetDecl).
+            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                sawContent = true
+                try scanner.skipComment()
+                continue
+            }
+            if scanner.matches([0x3C, 0x3F]) { // PI (not the text declaration)
+                sawContent = true
+                _ = try scanner.readPI()
                 continue
             }
             // A markup declaration.
             guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
                 throw err(.badExternalEntity, "external subset must contain only markup declarations")
             }
+            sawContent = true
             try parseMarkupDecl(&dtd)
         }
         return dtd
@@ -112,6 +131,15 @@ struct ExternalSubsetParser {
                 scanner.consume(3)
                 return
             }
+            // A comment or PI is allowed inside an INCLUDE section too.
+            if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) { // comment
+                try scanner.skipComment()
+                continue
+            }
+            if scanner.matches([0x3C, 0x3F]) { // PI
+                _ = try scanner.readPI()
+                continue
+            }
             guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
                 throw err(.badExternalEntity, "INCLUDE section must contain only markup declarations")
             }
@@ -149,7 +177,11 @@ struct ExternalSubsetParser {
         }
     }
 
-    /// Read the conditional section name (a Name) after `<![`.
+    /// Read the conditional section name after `<![`. The name may be a
+    /// parameter-entity reference; it is expanded using the parameter
+    /// entities from the internal subset (the `initialDTD`), and the result
+    /// must be the keyword `INCLUDE` or `IGNORE`. A non-keyword result makes
+    /// the document not well-formed.
     private mutating func readSectionName(_ dtd: inout DTD) throws -> String {
         var name = ""
         while true {
@@ -159,7 +191,7 @@ struct ExternalSubsetParser {
             }
             if c == 0x5B { break } // '[' ends the name
             if c == 0x25 { // '%' parameter-entity reference
-                name.append(contentsOf: try expandParameterSectionName(&dtd))
+                name.append(contentsOf: try expandSectionNamePE(depth: 0))
                 continue
             }
             if name.isEmpty {
@@ -176,9 +208,10 @@ struct ExternalSubsetParser {
         return name
     }
 
-    /// Expand a parameter-entity reference in the conditional section name.
-    /// The scanner sits at the '%'. Returns the expanded name text.
-    private mutating func expandParameterSectionName(_ dtd: inout DTD, depth: Int = 0) throws -> String {
+    /// Expand a parameter-entity reference in the conditional section name,
+    /// using the internal subset's PE values (`initialDTD`). The scanner sits
+    /// at the '%'.
+    private mutating func expandSectionNamePE(depth: Int) throws -> String {
         guard depth < 100 else {
             throw err(.badExternalEntity, "parameter entity expansion too deep")
         }
@@ -188,14 +221,19 @@ struct ExternalSubsetParser {
             throw err(.badExternalEntity, "expected ; after parameter entity reference")
         }
         scanner.advance()
-        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+        // Use the internal subset's PE values, not the external subset's own
+        // declarations. The conformance suite (cond01/cond02 vs
+        // valid-not-sa-014/015/016) confirms the section name is expanded
+        // with the internal subset's PEs.
+        guard let decl = initialDTD.entities[peName], decl.kind == .parameter, let value = decl.value else {
             throw err(.badExternalEntity, "undefined parameter entity " + peName)
         }
-        return try expandSectionNameValue(value, dtd: &dtd, depth: depth + 1)
+        return try expandSectionNameValue(value, depth: depth + 1)
     }
 
-    /// Expand parameter-entity references inside a section-name value.
-    private func expandSectionNameValue(_ value: String, dtd: inout DTD, depth: Int) throws -> String {
+    /// Expand parameter-entity references inside a section-name value, using
+    /// the internal subset's PE values.
+    private func expandSectionNameValue(_ value: String, depth: Int) throws -> String {
         guard depth < 100 else {
             throw err(.badExternalEntity, "parameter entity expansion too deep")
         }
@@ -213,10 +251,10 @@ struct ExternalSubsetParser {
                 guard j < value.endIndex, value[j] == ";" else {
                     throw err(.badExternalEntity, "unterminated parameter entity reference in section name")
                 }
-                guard let decl = dtd.entities[refName], decl.kind == .parameter, let sub = decl.value else {
+                guard let decl = initialDTD.entities[refName], decl.kind == .parameter, let sub = decl.value else {
                     throw err(.badExternalEntity, "undefined parameter entity " + refName)
                 }
-                result.append(try expandSectionNameValue(sub, dtd: &dtd, depth: depth + 1))
+                result.append(try expandSectionNameValue(sub, depth: depth + 1))
                 i = value.index(after: j)
             } else {
                 result.append(c)
