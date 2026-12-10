@@ -28,10 +28,15 @@ struct ExternalSubsetParser {
     /// reads parameter entities from it (`%e` style references defined in the
     /// internal subset), so it must be seeded with internal declarations.
     var initialDTD: DTD
+    /// The resolver used to fetch parameter entities declared with a SYSTEM
+    /// or PUBLIC identifier (external parameter entities). When nil, such
+    /// references are rejected.
+    var resolver: (any ExternalEntityResolver)?
 
-    init(scanner: Scanner, initialDTD: DTD) {
+    init(scanner: Scanner, initialDTD: DTD, resolver: (any ExternalEntityResolver)? = nil) {
         self.scanner = scanner
         self.initialDTD = initialDTD
+        self.resolver = resolver
     }
 
     /// Parse the external subset. Returns the declarations it found. The
@@ -605,7 +610,40 @@ struct ExternalSubsetParser {
             throw err(.badExternalEntity, "expected ; after parameter entity reference")
         }
         scanner.advance()
-        guard let decl = dtd.entities[peName], decl.kind == .parameter, let value = decl.value else {
+        guard let decl = dtd.entities[peName], decl.kind == .parameter else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        // An external parameter entity (SYSTEM or PUBLIC): fetch its content
+        // through the resolver and parse it as markup declarations.
+        if let systemId = decl.systemId {
+            guard let resolver else {
+                throw err(.badExternalEntity, "external parameter entity " + peName + " requires an externalEntityResolver")
+            }
+            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+            let encoding = try Encoding.detectValidated(from: bytes)
+            let doc = try encoding.decode(bytes)
+            let saved = scanner
+            scanner = Scanner(doc)
+            while !scanner.atEnd {
+                scanner.skipWhitespace()
+                if scanner.atEnd { break }
+                if scanner.matches([0x3C, 0x21, 0x5B]) { // '<!['
+                    try parseConditionalSection(&dtd)
+                    continue
+                }
+                if scanner.peek() == 0x25 { // '%' nested parameter entity
+                    try expandParameterEntityInline(&dtd, depth: depth + 1)
+                    continue
+                }
+                guard scanner.peek() == 0x3C, scanner.peekAt(1) == 0x21 else {
+                    throw err(.badExternalEntity, "parameter entity expansion must contain only markup declarations")
+                }
+                try parseMarkupDecl(&dtd)
+            }
+            scanner = saved
+            return
+        }
+        guard let value = decl.value else {
             throw err(.badExternalEntity, "undefined parameter entity " + peName)
         }
         let saved = scanner

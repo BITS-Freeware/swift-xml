@@ -232,7 +232,8 @@ public final class XMLParser {
         let encoding = try Encoding.detectValidated(from: bytes)
         let doc = try encoding.decode(bytes)
         let subScanner = Scanner(doc)
-        var subParser = ExternalSubsetParser(scanner: subScanner, initialDTD: dtd)
+        var subParser = ExternalSubsetParser(scanner: subScanner, initialDTD: dtd,
+                                              resolver: config.externalEntityResolver)
         let subDTD = try subParser.parse()
         // Record the general entities declared in the external subset: those
         // present after the merge but absent from the internal subset. A

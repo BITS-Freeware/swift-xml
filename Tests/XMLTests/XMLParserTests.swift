@@ -567,6 +567,31 @@ struct DoctypeInternalSubsetTests {
         let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY % pe \"hello\">\n<!ENTITY ent \"%pe;\">\n"
         #expect(try eventsWithExternal(xml, dtd: dtd).count == 2)
     }
+
+    @Test func externalParameterEntityParses() throws {
+        // An external parameter entity (SYSTEM id) is fetched through the
+        // resolver and its content parsed as markup declarations.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY % pe SYSTEM \"pe.ent\">\n%pe;\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "doc.dtd": Array(dtd.utf8),
+            "pe.ent": Array("<!ATTLIST doc a1 CDATA \"v1\">".utf8),
+        ])
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 2)
+    }
+}
+
+/// A resolver that serves a fixed set of files by system ID.
+private struct MultiResolver: ExternalEntityResolver {
+    let files: [String: [UInt8]]
+    func resolve(systemId: String, publicId: String?) throws -> [UInt8] {
+        guard let bytes = files[systemId] else { throw ConformanceError.entityFileNotFound(systemId) }
+        return bytes
+    }
 }
 
 /// A resolver that serves a fixed external DTD subset for a given system ID.
