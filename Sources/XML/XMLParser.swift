@@ -56,6 +56,15 @@ public final class XMLParser {
     private var started = false
     private var trailingChecked = false
     private var dtd: DTD?
+    /// The version declared by the document's XML declaration, or `"1.0"` if
+    /// no XML declaration is present (the default). Used to validate that an
+    /// external entity's text declaration declares the same version.
+    private var docVersion = "1.0"
+    /// Saved input contexts for spliced external general entities. When an
+    /// external parsed entity is referenced in content, its content is parsed
+    /// in place; the current scanner is pushed here and restored when the
+    /// entity's content is exhausted.
+    private var entityStack: [(name: String, scanner: Scanner)] = []
 
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
@@ -127,7 +136,7 @@ public final class XMLParser {
         if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
             let after = scanner.peekAt(5)
             if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
-                try scanner.readXMLDecl()
+                docVersion = try scanner.readXMLDecl()
             }
         }
     }
@@ -221,49 +230,59 @@ public final class XMLParser {
 
     // MARK: - Body
 
-    private func nextInBody() throws -> XMLEvent? {
-        scanner.skipWhitespace()
-        guard let c = scanner.peek() else {
-            throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset, message: "unexpected end of document")
-        }
-        switch c {
-        case 0x3C: // '<'
-            if scanner.peekAt(1) == 0x2F { // '</'
-                return try readEndTag()
-            }
-            if scanner.peekAt(1) == 0x21 {
-                if scanner.matches([0x3C, 0x21, 0x5B, 0x43, 0x44, 0x41, 0x54, 0x41, 0x5B]) {
-                    return try readCDATA()
+    private func nextInBody() throws -> XMLEvent {
+        while true {
+            scanner.skipWhitespace()
+            if scanner.atEnd {
+                // The current (possibly entity) input is exhausted. Resume the
+                // outer context if there is one; otherwise the document ended
+                // in the body, which is a well-formedness error.
+                if !entityStack.isEmpty {
+                    scanner = entityStack.removeLast().scanner
+                    continue
                 }
-                if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
-                    return try readComment()
+                throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "unexpected end of document")
+            }
+            let c = scanner.peek()!
+            switch c {
+            case 0x3C: // '<'
+                if scanner.peekAt(1) == 0x2F { // '</'
+                    return try readEndTag()
                 }
-            }
-            if scanner.peekAt(1) == 0x3F { // '<?'
-                return try readPI()
-            }
-            // Element start tag.
-            let tag = try readStartTag()
-            try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
-            if tag.selfClosing {
-                popNamespaceScope()
-                pending.append(.elementEnd(name: tag.name))
-            } else {
-                if elementStack.count >= config.maxNestingDepth {
-                    throw XMLParserError(code: .limitExceeded, line: scanner.line, column: scanner.column,
-                                          byteOffset: scanner.byteOffset, message: "nesting depth exceeded")
+                if scanner.peekAt(1) == 0x21 {
+                    if scanner.matches([0x3C, 0x21, 0x5B, 0x43, 0x44, 0x41, 0x54, 0x41, 0x5B]) {
+                        return try readCDATA()
+                    }
+                    if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
+                        return try readComment()
+                    }
                 }
-                elementStack.append(tag.name)
+                if scanner.peekAt(1) == 0x3F { // '<?'
+                    return try readPI()
+                }
+                // Element start tag.
+                let tag = try readStartTag()
+                try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
+                if tag.selfClosing {
+                    popNamespaceScope()
+                    pending.append(.elementEnd(name: tag.name))
+                } else {
+                    if elementStack.count >= config.maxNestingDepth {
+                        throw XMLParserError(code: .limitExceeded, line: scanner.line, column: scanner.column,
+                                              byteOffset: scanner.byteOffset, message: "nesting depth exceeded")
+                    }
+                    elementStack.append(tag.name)
+                }
+                return .elementStart(name: tag.name, attributes: tag.attributes)
+            case 0x3F: // '?' — not allowed in content
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "? not allowed in content")
+            case 0x26: // '&'
+                return try readEntityOrCharRef()
+            default:
+                return try readText()
             }
-            return .elementStart(name: tag.name, attributes: tag.attributes)
-        case 0x3F: // '?' — not allowed in content
-            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
-                                  byteOffset: scanner.byteOffset, message: "? not allowed in content")
-        case 0x26: // '&'
-            return try readEntityOrCharRef()
-        default:
-            return try readText()
         }
     }
 
@@ -570,7 +589,69 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
         scanner.advance()
+        // An external general entity is a *parsed* entity: its content (which
+        // may itself contain markup) is parsed in place. Splice it in.
+        if let decl = dtd?.entities[name], case .general = decl.kind,
+           decl.value == nil, decl.systemId != nil {
+            return try spliceExternalEntity(named: name)
+        }
         return .text(try resolveNamedEntity(name))
+    }
+
+    /// Splice an external general entity's content into the parse at the
+    /// current position. The entity is fetched through the configured
+    /// resolver, decoded (honoring a BOM and an optional text declaration,
+    /// per XML §4.3.3), and parsed as markup. The current scanner is saved on
+    /// `entityStack` and restored by `nextInBody()` once the entity's content
+    /// is exhausted.
+    private func spliceExternalEntity(named name: String) throws -> XMLEvent {
+        guard let decl = dtd?.entities[name], let systemId = decl.systemId else {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "external entity \(name) has no system id")
+        }
+        guard let resolver = config.externalEntityResolver else {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "no external entity resolver configured for \(name)")
+        }
+        // No Recursion WFC: a general parsed entity must not be recursively
+        // referenced. `name` is already active if any enclosing frame on
+        // `entityStack` is expanding it.
+        if entityStack.contains(where: { $0.name == name }) {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "recursive reference to entity \(name)")
+        }
+        let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+        entityStack.append((name: name, scanner: scanner))
+        scanner = try scannerForExternalEntity(bytes: bytes)
+        // Parse the first token of the entity content in place.
+        return try nextInBody()
+    }
+
+    /// Decode an external entity's raw bytes into a scanner positioned at the
+    /// start of its content. A BOM (if any) fixes the encoding; an optional
+    /// text declaration at the start is consumed and validated (no `standalone`,
+    /// and its version must match the document's). Per XML §4.3.3.
+    private func scannerForExternalEntity(bytes: [UInt8]) throws -> Scanner {
+        let encoding = try Encoding.detectValidated(from: bytes)
+        let doc = try encoding.decode(bytes)
+        var sc = Scanner(doc)
+        // Consume an optional text declaration (`<?xml ... ?>`) at the start.
+        if sc.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
+            let after = sc.peekAt(5)
+            if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
+                let version = try sc.readTextDecl()
+                // Version Match: the text declaration's version must equal the
+                // document's version.
+                if version != docVersion {
+                    throw XMLParserError(code: .badExternalEntity, line: sc.line, column: sc.column,
+                                          byteOffset: sc.byteOffset,
+                                          message: "text declaration version \(version) does not match document version \(docVersion)")
+                }
+            }
+        }
+        return sc
     }
 
     // MARK: - Namespace well-formedness

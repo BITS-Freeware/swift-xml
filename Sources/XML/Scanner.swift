@@ -384,7 +384,26 @@ public struct Scanner {
     /// start with `<?xml` followed by whitespace, contain a `version`
     /// pseudo-attribute first, at most `encoding` and `standalone` after it,
     /// matching quotes, and a space before each pseudo-attribute.
-    public mutating func readXMLDecl() throws {
+    /// Returns the declared version (e.g. `"1.0"`).
+    @discardableResult
+    public mutating func readXMLDecl() throws -> String {
+        try readDecl(allowStandalone: true)
+    }
+
+    /// Read and validate a *text declaration* at the start of an external
+    /// entity: `<?xml ... ?>`. Per XML §4.3.3, a text declaration is like an
+    /// XML declaration but must NOT contain the `standalone` pseudo-attribute.
+    /// Returns the declared version (e.g. `"1.0"`).
+    @discardableResult
+    public mutating func readTextDecl() throws -> String {
+        try readDecl(allowStandalone: false)
+    }
+
+    /// Shared parser for the XML declaration and the text declaration.
+    /// `allowStandalone` controls whether the `standalone` pseudo-attribute is
+    /// permitted (XML declaration: yes; text declaration: no). Returns the
+    /// declared version.
+    private mutating func readDecl(allowStandalone: Bool) throws -> String {
         let open: [UInt32] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C]
         guard matches(open) else {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
@@ -400,6 +419,7 @@ public struct Scanner {
         // State: 0=before version, 1=after version, 2=after encoding, 3=after standalone
         var state = 0
         var first = true
+        var version = ""
         while true {
             if matches([0x3F, 0x3E]) {
                 consume(2)
@@ -460,6 +480,7 @@ public struct Scanner {
                     throw XMLParserError(code: .badName, line: line, column: column,
                                           byteOffset: byteOffset, message: "illegal version number")
                 }
+                version = value
                 state = 1
             case "encoding":
                 guard state == 1 else {
@@ -472,6 +493,10 @@ public struct Scanner {
                 }
                 state = 2
             case "standalone":
+                guard allowStandalone else {
+                    throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                          byteOffset: byteOffset, message: "standalone not permitted in text declaration")
+                }
                 guard state == 1 || state == 2 else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                           byteOffset: byteOffset, message: "standalone must come after encoding in XML declaration")
@@ -490,6 +515,7 @@ public struct Scanner {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "version required in XML declaration")
         }
+        return version
     }
 
     /// A VersionNum: `Major.Minor` where Major is `1` and Minor is a digit.
