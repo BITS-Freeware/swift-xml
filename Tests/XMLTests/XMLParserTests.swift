@@ -608,6 +608,23 @@ struct DoctypeInternalSubsetTests {
         #expect(count == 2)
     }
 
+    @Test func emptyExternalParameterEntityAsDefaultParses() throws {
+        // An empty external parameter entity used as an ATTLIST default
+        // value: the splice leaves only the separating space, and the
+        // following quoted string is read as the default.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ELEMENT doc EMPTY>\n<!ENTITY % e SYSTEM \"e.ent\">\n<!ATTLIST doc a1 CDATA %e; \"v1\">\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "doc.dtd": Array(dtd.utf8),
+            "e.ent": [],
+        ])
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 2)
+    }
+
     @Test func textDeclarationWithoutVersionParses() throws {
         // The W3C conformance suite accepts a text declaration without a
         // version (e.g. `<?xml encoding="UTF-8"?>`) in an external entity.

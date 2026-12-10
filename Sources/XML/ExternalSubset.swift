@@ -462,6 +462,7 @@ struct ExternalSubsetParser {
                 // the default value from the spliced position. The expansion
                 // is the default value itself (a quoted string or a keyword).
                 try splicePEReferenceIntoStream(&dtd)
+                scanner.skipWhitespace()
                 if let q = scanner.peek(), q == 0x22 || q == 0x27 {
                     defaultValue = try readQuotedString()
                     defaultKind = "default"
