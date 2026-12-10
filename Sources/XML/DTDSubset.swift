@@ -70,6 +70,12 @@ extension DTDReader {
     mutating func readInternalSubset() throws {
         while true {
             input.skipWhitespace()
+            // Pop exhausted opaque frames (a between-declarations PE
+            // expansion read to its end). This runs after skipWhitespace so
+            // a frame whose last tokens are whitespace is popped too; the
+            // parent's own leading whitespace is then skipped by the next
+            // iteration.
+            if input.popOpaque() { continue }
             if input.isAtEnd() {
                 throw err(.unexpectedEOF, "unterminated internal subset")
             }
@@ -110,11 +116,17 @@ extension DTDReader {
         var sawTextDecl = false
         var sawContent = false
         while true {
+            input.skipWhitespace()
+            // Pop exhausted opaque frames (a between-declarations PE
+            // expansion read to its end). This runs after skipWhitespace so
+            // a frame whose last tokens are whitespace is popped too; the
+            // parent's own leading whitespace is then skipped by the next
+            // iteration.
+            if input.popOpaque() { continue }
             // A reader reading one pushed frame (an external PE) stops when
             // that frame is exhausted and the parent text resumes: the
             // parent is the caller's, not this reader's to consume.
             if let stopDepth, input.liveDepth() <= stopDepth { return }
-            input.skipWhitespace()
             if input.isAtEnd() {
                 // The bottom frame is exhausted: the subset is complete.
                 // An exhausted pushed frame falls back to the parent text

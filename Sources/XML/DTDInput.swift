@@ -22,6 +22,14 @@ struct DTDFrame {
     /// Where in the parent frame to resume when this frame is exhausted
     /// (the position just after the PE reference that pushed it).
     var parentIndex: Int = 0
+    /// A transparent frame (a PE reference inside a declaration, standing
+    /// for a token fragment) falls through to the parent text when
+    /// exhausted, so the declaration continues seamlessly. An opaque frame
+    /// (a PE reference between declarations, standing for whole markup
+    /// declarations) does not: a declaration must not read past its frame
+    /// boundary into the parent text (WFC: PE Between Declarations). The
+    /// subset loop pops opaque frames explicitly.
+    var transparent: Bool = true
 }
 
 /// A stack of inputs for the unified DTD reader. The live frame is the top
@@ -42,10 +50,12 @@ struct DTDInput {
         self.encoding = encoding
     }
 
-    /// Drop exhausted frames above the bottom. The bottom frame is never
-    /// pruned: its end is the end of the subset.
+    /// Drop exhausted transparent frames above the bottom. The bottom frame
+    /// is never pruned: its end is the end of the subset. Opaque frames are
+    /// popped by `popOpaque`, called by the subset loops.
     private mutating func prune() {
-        while frames.count > 1, let f = frames.last, f.index >= f.scalars.count {
+        while frames.count > 1, let f = frames.last,
+              f.index >= f.scalars.count, f.transparent {
             let parentIndex = f.parentIndex
             frames.removeLast()
             if frames[frames.count - 1].index < parentIndex {
@@ -54,10 +64,29 @@ struct DTDInput {
         }
     }
 
+    /// Pop exhausted opaque frames (a between-declarations PE expansion that
+    /// has been read to its end), resuming the parent after the reference.
+    /// Returns true when a frame was popped.
+    @discardableResult
+    mutating func popOpaque() -> Bool {
+        var popped = false
+        while frames.count > 1, let f = frames.last,
+              f.index >= f.scalars.count, !f.transparent {
+            let parentIndex = f.parentIndex
+            frames.removeLast()
+            if frames[frames.count - 1].index < parentIndex {
+                frames[frames.count - 1].index = parentIndex
+            }
+            popped = true
+        }
+        return popped
+    }
+
     private mutating func liveTop() -> DTDFrame? {
         prune()
         return frames.last
     }
+
 
     /// True when the live text is exhausted.
     mutating func isAtEnd() -> Bool {
@@ -123,7 +152,8 @@ struct DTDInput {
     /// Line endings are normalized to `\n`, exactly as the document scanner
     /// does on decode, so a pushed model or value never carries a raw `\r`
     /// into the grammar.
-    mutating func push(_ text: String, leading: Bool = false, trailing: Bool = true) {
+    mutating func push(_ text: String, leading: Bool = false, trailing: Bool = true,
+                       transparent: Bool = true) {
         var scalars: [UInt32] = []
         var it = text.unicodeScalars.makeIterator()
         while let c = it.next() {
@@ -138,7 +168,8 @@ struct DTDInput {
         if leading { scalars.insert(0x20, at: 0) }
         if trailing { scalars.append(0x20) }
         let resume = frames.last?.index ?? 0
-        frames.append(DTDFrame(scalars: scalars, parentIndex: resume))
+        frames.append(DTDFrame(scalars: scalars, parentIndex: resume,
+                               transparent: transparent))
     }
 
     /// When the top frame is exhausted, drop it and resume the parent at the

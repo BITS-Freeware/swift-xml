@@ -14,7 +14,11 @@ extension DTDReader {
     mutating func parseElementDecl() throws {
         input.consume(9) // `<!ELEMENT`
         input.skipWhitespace()
-        let name = try readName()
+        // [30] decldecl allows `%name;` where a Name is expected: in the
+        // external subset the element name may be a parameter entity
+        // reference; in the internal subset it is not-wf (readDeclName
+        // enforces the WFC).
+        let name = try readDeclName()
         // Space is required between element name and content model (3.2),
         // in the internal subset; the external subset reaches the content
         // spec through parameter entities, which push their own text.

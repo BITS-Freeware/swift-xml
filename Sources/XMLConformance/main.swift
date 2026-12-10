@@ -42,11 +42,7 @@ if args.contains("--failures") {
     args.removeAll { $0 == "--failures" }
     failures = true
 }
-var unifiedFailures = false
-if args.contains("--unified-failures") {
-    args.removeAll { $0 == "--unified-failures" }
-    unifiedFailures = true
-}
+
 if args.contains("--cases") {
     args.removeAll { $0 == "--cases" }
     cases = true
@@ -120,39 +116,6 @@ for type in counts.keys.sorted() {
 }
 let totalPassed = results.filter { $0.passed }.count
 print("  total: \(totalPassed)/\(results.count)")
-
-// The unified DTD reader (decision 0012) runs beside the frozen parsers:
-// its count is printed for the record (STATUS.md) but does not gate the
-// run while the old path is the default.
-do {
-    let cases = try catalog.load().filter { ConformanceHarness.isInScope($0) }
-    var passed = 0
-    var ran = 0
-    let parser = RealParser()
-    for c in cases {
-        guard let expected = ConformanceHarness.expectedOutcome(for: c) else { continue }
-        ran += 1
-        do {
-            let actual = try parser.parse(c, root: catalog.root, unifiedDTD: true)
-            if actual.matches(expected) {
-                passed += 1
-            } else if unifiedFailures {
-                let why: String
-                if case .rejected(let m) = actual { why = m }
-                else if actual.isParsed { why = "expected reject, parsed" }
-                else { why = "expected parse, rejected" }
-                print("UNIFIED-FAIL\t\(c.id)\t\(c.type)\t\(c.relativePath)\t\(why)")
-            }
-        } catch {
-            if unifiedFailures {
-                print("UNIFIED-FAIL\t\(c.id)\t\(c.type)\t\(c.relativePath)\t\(error)")
-            }
-        }
-    }
-    print("  unified DTD reader: \(passed)/\(ran)")
-} catch {
-    print("  unified DTD reader: (could not run: \(error))")
-}
 
 let violations = harness.check(results)
 if violations.isEmpty {

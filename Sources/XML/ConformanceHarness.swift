@@ -59,14 +59,6 @@ public protocol ConformanceParser {
 public struct RealParser: ConformanceParser {
     public init() {}
     public func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome {
-        try parse(c, root: root, unifiedDTD: false)
-    }
-
-    /// Parse one case with the given DTD path: the frozen parsers
-    /// (`unifiedDTD: false`, the default) or the unified reader
-    /// (`unifiedDTD: true`, decision 0012). The harness runs both and
-    /// prints both counts.
-    public func parse(_ c: ConformanceCase, root: String, unifiedDTD: Bool) throws -> ConformanceOutcome {
         let path = root + "/" + c.relativePath
         let data: Data
         do {
@@ -83,7 +75,6 @@ public struct RealParser: ConformanceParser {
             var config = XMLParserConfig()
             config.namespaceAware = c.namespaces
             config.externalEntityResolver = FileResolver(base: base)
-            config.unifiedDTD = unifiedDTD
             let parser = try XMLParser(bytes: bytes, config: config)
             while try parser.next() != nil {}
             return .parsed
