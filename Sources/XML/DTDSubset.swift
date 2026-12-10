@@ -150,6 +150,10 @@ extension DTDReader {
                 _ = try input.readPIInput()
                 continue
             }
+            // The read helpers above prune exhausted frames, so the stop
+            // check runs again here: a reader that has fallen back to the
+            // parent text is done.
+            if let stopDepth, input.liveDepth() <= stopDepth { return }
             guard input.peek() == 0x3C, input.peekAt(1) == 0x21 else {
                 throw err(.badExternalEntity, "subset must contain only markup declarations")
             }

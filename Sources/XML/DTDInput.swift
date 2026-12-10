@@ -19,6 +19,9 @@ struct DTDFrame {
     var index: Int = 0
     var line: Int = 1
     var column: Int = 1
+    /// Where in the parent frame to resume when this frame is exhausted
+    /// (the position just after the PE reference that pushed it).
+    var parentIndex: Int = 0
 }
 
 /// A stack of inputs for the unified DTD reader. The live frame is the top
@@ -43,7 +46,11 @@ struct DTDInput {
     /// pruned: its end is the end of the subset.
     private mutating func prune() {
         while frames.count > 1, let f = frames.last, f.index >= f.scalars.count {
+            let parentIndex = f.parentIndex
             frames.removeLast()
+            if frames[frames.count - 1].index < parentIndex {
+                frames[frames.count - 1].index = parentIndex
+            }
         }
     }
 
@@ -117,7 +124,26 @@ struct DTDInput {
         var scalars = text.unicodeScalars.map { UInt32($0.value) }
         if leading { scalars.insert(0x20, at: 0) }
         if trailing { scalars.append(0x20) }
-        frames.append(DTDFrame(scalars: scalars))
+        let resume = frames.last?.index ?? 0
+        frames.append(DTDFrame(scalars: scalars, parentIndex: resume))
+    }
+
+    /// When the top frame is exhausted, drop it and resume the parent at the
+    /// frame's recorded position (the text after the reference that pushed
+    /// it). Returns true when a frame was dropped.
+    @discardableResult
+    mutating func popExhausted() -> Bool {
+        while frames.count > 1 {
+            guard let f = frames.last else { break }
+            if f.index < f.scalars.count { return false }
+            let parent = frames[frames.count - 2]
+            frames.removeLast()
+            // Resume the parent after the reference that pushed the frame.
+            if frames[frames.count - 1].index < f.parentIndex {
+                frames[frames.count - 1].index = f.parentIndex
+            }
+        }
+        return true
     }
 
     /// The bottom frame's scalars and position, to hand the document's

@@ -224,27 +224,17 @@ struct DTDReader {
         if let systemId = decl.systemId {
             // In a declaration position the PE stands for declaration text
             // (an AttValue, a name fragment, a content-model fragment): its
-            // fetched text is spliced into the token stream.
+            // fetched text is pushed as a frame and the calling declaration
+            // parser reads it in place. The frame pops when exhausted and
+            // the parent text resumes after the reference.
             guard let resolver else {
                 throw err(.badExternalEntity, "external parameter entity " + peName + " requires an externalEntityResolver")
             }
             let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
             let encoding = try Encoding.detectValidated(from: bytes)
             let doc = try encoding.decode(bytes)
-            let depth = input.liveDepth()
             input.push(String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) }),
                        leading: false, trailing: true)
-            // Read the pushed text with the external rules: it holds
-            // declarations, not a token fragment. The frames merge into the
-            // DTD and pop when exhausted, so the declaration that continues
-            // after the reference resumes in its own text.
-            var sub = DTDReader(input: input, resolver: resolver,
-                                namespaceAware: namespaceAware, isInternal: false,
-                                docVersion: docVersion)
-            sub.dtd = dtd
-            try sub.readExternalSubsetBody(firstConstruct: false, stopDepth: depth)
-            dtd = sub.dtd
-            input = sub.input
             return
         }
         guard let value = decl.value else {
@@ -278,14 +268,16 @@ struct DTDReader {
             let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
             let encoding = try Encoding.detectValidated(from: bytes)
             let doc = try encoding.decode(bytes)
-            let depth = input.liveDepth()
-            input.push(String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) }),
-                       leading: false, trailing: true)
+            let text = String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) })
+            input.push(text, leading: false, trailing: true)
+            // The sub-reader reads the pushed frame and stops when the frame
+            // is exhausted (depth back to the parent), so the parent text
+            // resumes after the reference.
             var sub = DTDReader(input: input, resolver: resolver,
                                 namespaceAware: namespaceAware, isInternal: false,
                                 docVersion: docVersion)
             sub.dtd = dtd
-            try sub.readExternalSubsetBody(firstConstruct: true, stopDepth: depth)
+            try sub.readExternalSubsetBody(firstConstruct: true, stopDepth: input.liveDepth() - 1)
             dtd = sub.dtd
             input = sub.input
             return
@@ -294,8 +286,15 @@ struct DTDReader {
             throw err(.unexpectedConstruct, "undefined parameter entity " + peName)
         }
         // Character references in the PE value are expanded when the PE is
-        // referenced (§4.5.1), before the text is parsed as markup.
+        // referenced (§4.5.1), before the text is parsed as markup. The
+        // pushed frame is read as subset content and stops when exhausted,
+        // so the parent text resumes after the reference.
         let expandedValue = try DTDValueText.expandCharRefs(value)
+        // A PE between declarations stands for whole markup declarations:
+        // push its text and return, so the caller's subset loop reads the
+        // pushed frame as subset content and the parent text resumes when
+        // the frame is exhausted (the frames pop with their recorded
+        // parent index).
         input.push(expandedValue, leading: false, trailing: true)
     }
 

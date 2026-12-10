@@ -76,8 +76,18 @@ extension DTDReader {
             if let existing = dtd.entities[name], existing.matchesKind(kind) {
                 // redeclaration of the same kind: ignored
             } else {
+                // Replacement text is built at declaration time (§4.5).
+                // PE references resolve first; then character references
+                // become their characters (so a `&` that arrives through a
+                // character reference is text, never the start of a
+                // reference); named general references stay as written and
+                // are resolved when the entity is referenced, so an entity
+                // declared later can still be referenced and CDATA sections
+                // in a value stay literal (valid-sa-088, valid-sa-114).
+                let peResolved = try resolvePEReferences(value)
+                let withCharRefs = try DTDValueText.expandCharRefs(peResolved)
                 dtd.entities[name] = EntityDecl(name: name, kind: kind,
-                                                value: try resolvePEReferences(value),
+                                                value: withCharRefs,
                                                 systemId: nil, publicId: nil)
             }
         } else if input.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
