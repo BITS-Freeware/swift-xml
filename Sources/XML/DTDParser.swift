@@ -119,6 +119,12 @@ struct DTDParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            // [11] a URI fragment ('#') is not allowed in a system literal.
+            if systemId.contains("#") {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "system literal must not contain a URI fragment")
+            }
             externalSubset = ExternalSubsetRef(systemId: systemId, publicId: nil)
             scanner.skipWhitespace()
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
@@ -732,6 +738,12 @@ struct DTDParser {
                                       message: "space required after SYSTEM in entity declaration")
             }
             let systemId = try readQuotedString()
+            // [11] a URI fragment ('#') is not allowed in a system literal.
+            if systemId.contains("#") {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "system literal must not contain a URI fragment")
+            }
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
@@ -832,6 +844,13 @@ struct DTDParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             systemId = try readQuotedString()
+            // [11] SystemLiteral is a URI reference; a URI fragment ('#')
+            // is not allowed in a system literal (o-p11pass1, uri01).
+            if systemId?.contains("#") == true {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "system literal must not contain a URI fragment")
+            }
             hasId = true
         }
         if !hasId {
@@ -1201,6 +1220,12 @@ struct DTDParser {
                                   byteOffset: scanner.byteOffset, message: "whitespace required between public and system IDs")
         }
         let systemId = try readQuotedString()
+        // [11] a URI fragment ('#') is not allowed in a system literal.
+        if systemId.contains("#") {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "system literal must not contain a URI fragment")
+        }
         return (publicId, systemId)
     }
 

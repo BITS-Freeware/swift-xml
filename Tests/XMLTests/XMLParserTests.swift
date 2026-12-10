@@ -786,6 +786,15 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(ok2).count == 2)
     }
 
+    @Test func systemLiteralMustNotContainURIFragment() throws {
+        // [11] a system literal must not contain a URI fragment ('#')
+        // (o-p11pass1, uri01).
+        let bad = "<!DOCTYPE doc [\n<!ENTITY foo SYSTEM \"foo#bar\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(bad) }
+        let ok = "<!DOCTYPE doc [\n<!ENTITY foo SYSTEM \"foo.ent\">\n]>\n<doc/>"
+        #expect(try events(ok).count >= 1)
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments

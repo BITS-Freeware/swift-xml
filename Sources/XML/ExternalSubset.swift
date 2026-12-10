@@ -612,6 +612,10 @@ struct ExternalSubsetParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            // [11] a URI fragment ('#') is not allowed in a system literal.
+            if systemId.contains("#") {
+                throw err(.badExternalEntity, "system literal must not contain a URI fragment")
+            }
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             if let existing = dtd.entities[name], existing.matchesKind(kind) {
@@ -625,6 +629,10 @@ struct ExternalSubsetParser {
             let publicId = try readQuotedString()
             scanner.skipWhitespace()
             let systemId = try readQuotedString()
+            // [11] a URI fragment ('#') is not allowed in a system literal.
+            if systemId.contains("#") {
+                throw err(.badExternalEntity, "system literal must not contain a URI fragment")
+            }
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             if let existing = dtd.entities[name], existing.matchesKind(kind) {
@@ -682,6 +690,10 @@ struct ExternalSubsetParser {
             scanner.consume(6)
             scanner.skipWhitespace()
             systemId = try readQuotedString()
+            // [11] a URI fragment ('#') is not allowed in a system literal.
+            if systemId?.contains("#") == true {
+                throw err(.badExternalEntity, "system literal must not contain a URI fragment")
+            }
         }
         // Production [83] `... S? '>'`: whitespace may precede '>'.
         scanner.skipWhitespace()
