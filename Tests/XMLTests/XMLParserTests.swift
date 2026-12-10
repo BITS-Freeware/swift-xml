@@ -229,6 +229,31 @@ struct ParserWellFormednessTests {
         }
     }
 
+    @Test func billionLaughsFailsWithinLimits() {
+        // A billion-laughs document must fail within the entity-expansion
+        // limit, not hang (M3 "Done when").
+        var ents = ""
+        for i in 1...10 {
+            if i == 1 {
+                ents += "<!ENTITY e\(i) \"aaaaaaaaaa\">\n"
+            } else {
+                var refs = ""
+                for _ in 1...10 { refs += "&e\(i-1);" }
+                ents += "<!ENTITY e\(i) \"\(refs)\">\n"
+            }
+        }
+        let xml = "<?xml version=\"1.0\"?>\n<!DOCTYPE r [\n\(ents)]>\n<r>&e10;</r>"
+        do {
+            let p = try XMLParser(bytes: Array(xml.utf8), config: XMLParserConfig(maxEntityExpansions: 1000))
+            while try p.next() != nil {}
+            Issue.record("expected limitExceeded")
+        } catch let e as XMLParserError {
+            #expect(e.code == .limitExceeded)
+        } catch {
+            Issue.record("wrong error type")
+        }
+    }
+
     @Test func badNameStart() {
         #expect(errorCode("<1a/>") == .badNameStart)
     }

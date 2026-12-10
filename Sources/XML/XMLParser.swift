@@ -18,6 +18,10 @@ public struct XMLParserConfig {
     public var maxNameLength: Int
     /// Maximum total size of the decoded document, in scalars.
     public var maxDocumentSize: Int
+    /// Maximum number of entity expansions (billion-laughs defence). Each
+    /// time a general parsed entity is spliced into the content, the counter
+    /// increments; exceeding the limit throws. Default 1_000_000.
+    public var maxEntityExpansions: Int
     /// Whether namespace processing applies. When `false`, names are plain
     /// Names (colons are legal NameChars) and no namespace well-formedness
     /// rules are enforced. Default `true`.
@@ -32,6 +36,7 @@ public struct XMLParserConfig {
         maxAttributes: Int = 1000,
         maxNameLength: Int = 256,
         maxDocumentSize: Int = 100_000_000,
+        maxEntityExpansions: Int = 1_000_000,
         namespaceAware: Bool = true,
         externalEntityResolver: (any ExternalEntityResolver)? = nil
     ) {
@@ -39,6 +44,7 @@ public struct XMLParserConfig {
         self.maxAttributes = maxAttributes
         self.maxNameLength = maxNameLength
         self.maxDocumentSize = maxDocumentSize
+        self.maxEntityExpansions = maxEntityExpansions
         self.namespaceAware = namespaceAware
         self.externalEntityResolver = externalEntityResolver
     }
@@ -78,6 +84,8 @@ public final class XMLParser {
     /// inside it: when an entity's content is exhausted, the element stack
     /// must be back to the depth it was at when the entity was entered.
     private var entityElementDepths: [Int] = []
+    /// Count of entity expansions performed so far (billion-laughs defence).
+    private var entityExpansionCount = 0
 
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
@@ -756,6 +764,13 @@ public final class XMLParser {
             throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset,
                                   message: "recursive reference to entity \(name)")
+        }
+        // Billion-laughs defence: cap the total number of entity expansions.
+        entityExpansionCount += 1
+        if entityExpansionCount > config.maxEntityExpansions {
+            throw XMLParserError(code: .limitExceeded, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "entity expansion limit exceeded")
         }
         let scalars = value.unicodeScalars.map { UInt32($0.value) }
         entityStack.append((name: name, scanner: scanner))
