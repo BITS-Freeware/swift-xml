@@ -43,6 +43,8 @@ Done when: every applicable case in the suite passes, every canonical `OUTPUT` m
 7. **Harness scope.** Treat `VERSION="1.1"` cases as out of scope like `XML1.1` ones. For type `error`, XML 1.0 says a processor "may" report the error. Record in a decision whether the harness accepts either outcome for these (and which ones swift-xml detects anyway, such as a fragment in a system ID), and apply it.
 8. **Limits.** Add a billion-laughs test that fails within the default limits, and one for a quadratic blow-up (one large entity referenced many times).
 
+**Finishing M3 (added 2026-12-10, after decision 0011 stopped at 1995 of 2001).** Steps 2 and 3 above were never done: the two subset parsers are still separate, and entity replacement text is still spliced in as raw characters, which is why every attempt at the entity expansion regressed other cases. Decision 0012 replaces 0011. Do steps 2 and 3 as written, in new files beside the frozen parsers, switched on by an internal flag; the harness runs both paths and prints both counts, and the old path stays the default meanwhile. When the new path passes every case the old one passes, make it the default and delete `DTDParser.swift`, `ExternalSubset.swift`, and the raw splice in that commit. Then do steps 6, 7, and 8 until `expected-failures.txt` is empty and every canonical `OUTPUT` matches. Never patch the frozen parsers again.
+
 Keep every file under 400 lines as you go: `XMLParser.swift` (773), `Scanner.swift` (522), and `Encoding.swift` (443) are already over, so split each one in the step that touches it.
 
 ## M4: Namespaces
