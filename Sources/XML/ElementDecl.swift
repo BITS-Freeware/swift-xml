@@ -86,6 +86,16 @@ extension DTDReader {
                 try splicePE()
                 continue
             }
+            // A CRLF pair is consumed as one unit, exactly as the scanner's
+            // advancePast does: the model stores the `\r` and the `\n` is
+            // skipped, so a model read across line endings matches what the
+            // frozen parsers store and validate.
+            if c == 0x0D && input.peekAt(1) == 0x0A {
+                model.unicodeScalars.append(xmlScalar(c))
+                input.advance()
+                input.advance()
+                continue
+            }
             if c == 0x28 { // '('
                 depth += 1
             } else if c == 0x29 { // ')'

@@ -120,8 +120,21 @@ struct DTDInput {
 
     /// Push replacement text as a new frame. `leading` and `trailing` add
     /// one space on that side (§4.4.8 for references between declarations).
+    /// Line endings are normalized to `\n`, exactly as the document scanner
+    /// does on decode, so a pushed model or value never carries a raw `\r`
+    /// into the grammar.
     mutating func push(_ text: String, leading: Bool = false, trailing: Bool = true) {
-        var scalars = text.unicodeScalars.map { UInt32($0.value) }
+        var scalars: [UInt32] = []
+        var it = text.unicodeScalars.makeIterator()
+        while let c = it.next() {
+            if c.value == 0x0D {
+                // CRLF -> LF; a lone CR also becomes LF.
+                if let next = it.next(), next.value == 0x0A { continue }
+                scalars.append(0x0A)
+                continue
+            }
+            scalars.append(c.value)
+        }
         if leading { scalars.insert(0x20, at: 0) }
         if trailing { scalars.append(0x20) }
         let resume = frames.last?.index ?? 0
