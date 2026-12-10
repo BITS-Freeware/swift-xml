@@ -587,6 +587,14 @@ public final class XMLParser {
             guard let decl = dtd?.entities[name],
                   case .general = decl.kind,
                   let value = decl.value else {
+                // WFC: Parsed Entity — a reference to an unparsed entity
+                // (declared with NDATA) is not well-formed (ibm68n08,
+                // not-wf-sa-083).
+                if let decl = dtd?.entities[name], decl.isUnparsed {
+                    throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset,
+                                          message: "reference to unparsed entity " + name)
+                }
                 // Per the XML errata (E13), when the DTD contains a parameter
                 // entity reference, an undeclared general entity reference is
                 // a validity error rather than a well-formedness error, so a
@@ -719,6 +727,13 @@ public final class XMLParser {
         // (fetched through the resolver) and internal entities (whose value
         // is the replacement text).
         if let decl = dtd?.entities[name], case .general = decl.kind {
+            // WFC: Parsed Entity — a reference to an unparsed entity (NDATA)
+            // is not well-formed (ibm68n08, not-wf-sa-083).
+            if decl.isUnparsed {
+                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "reference to unparsed entity " + name)
+            }
             if decl.value == nil, decl.systemId != nil {
                 return try spliceExternalEntity(named: name)
             }

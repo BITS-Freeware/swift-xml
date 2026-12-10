@@ -834,6 +834,21 @@ struct DoctypeInternalSubsetTests {
         }
     }
 
+    @Test func referenceToUnparsedEntityIsRejected() throws {
+        // WFC: Parsed Entity — a reference to an unparsed entity (NDATA) is
+        // not well-formed (ibm68n08, not-wf-sa-083).
+        let xml = """
+        <!DOCTYPE root [
+        <!ELEMENT root (#PCDATA)>
+        <!ENTITY aaa "aString">
+        <!NOTATION JPGformat SYSTEM "JPGFormat">
+        <!ENTITY aImage SYSTEM "image.jpg" NDATA JPGformat>
+        ]>
+        <root>text &aImage;</root>
+        """
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments
