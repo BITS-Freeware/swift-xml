@@ -410,6 +410,12 @@ struct ExternalSubsetParser {
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
+        // A parameter entity reference may stand for the element name (or a
+        // fragment starting with it). Splice it into the token stream first.
+        if scanner.peek() == 0x25 { // '%'
+            try splicePEReferenceIntoStream(&dtd)
+            scanner.skipWhitespace()
+        }
         let elementName = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
         var attrs: [AttributeDecl] = []
@@ -775,7 +781,11 @@ struct ExternalSubsetParser {
         } else {
             throw err(.badExternalEntity, "undefined parameter entity " + peName)
         }
-        scanner.splice(start, end, with: text.unicodeScalars.map { UInt32($0.value) })
+        // Append a space so the expansion is separated from the token that
+        // follows it (e.g. `<!ATTLIST%e;a1` must not become `<!ATTLISTdoca1`).
+        var replacement = text.unicodeScalars.map { UInt32($0.value) }
+        replacement.append(0x20) // ' '
+        scanner.splice(start, end, with: replacement)
     }
 
     /// Read a name at a declaration position, expanding a leading parameter

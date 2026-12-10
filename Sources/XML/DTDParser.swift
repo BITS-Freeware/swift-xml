@@ -400,6 +400,12 @@ struct DTDParser {
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
+        // A parameter entity reference may stand for the element name (or a
+        // fragment starting with it). Splice it into the token stream first.
+        if scanner.peek() == 0x25 { // '%'
+            try splicePEReferenceIntoStream(&dtd)
+            scanner.skipWhitespace()
+        }
         let elementName = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
         var attrs: [AttributeDecl] = []
@@ -563,7 +569,9 @@ struct DTDParser {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                      byteOffset: scanner.byteOffset, message: "invalid attribute type list")
             }
-            let name = try readName()
+            // Enumerated-type list items are Nmtoken [13], not Name: they
+            // may start with a digit, '.', '_', or ':' (e.g. `(1|2)`).
+            let name = try readNmtoken()
             names.append(name)
             scanner.skipWhitespace()
             if scanner.peek() == 0x7C { // '|'
@@ -896,6 +904,21 @@ struct DTDParser {
         return name
     }
 
+    /// Read an Nmtoken [13] `Nmtoken ::= NameChar+`. Used for enumerated-type
+    /// list items, which may start with a digit, '.', '_', or ':'.
+    private mutating func readNmtoken() throws -> String {
+        guard let first = scanner.peek(), Productions.isNameChar(first) else {
+            throw XMLParserError(code: .badNameStart, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset, message: "invalid nmtoken in DTD")
+        }
+        var token = ""
+        while let c = scanner.peek(), Productions.isNameChar(c) {
+            token.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
+        }
+        return token
+    }
+
     /// Read a name at a declaration position, expanding a leading parameter
     /// entity reference ([30] `decldecl` allows `%name;` where a Name is
     /// expected: element type, attribute name, entity name). The expansion
@@ -950,7 +973,11 @@ struct DTDParser {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
         }
-        scanner.splice(start, end, with: value.unicodeScalars.map { UInt32($0.value) })
+        // Append a space so the expansion is separated from the token that
+        // follows it (e.g. `<!ATTLIST%e;a1` must not become `<!ATTLISTdoca1`).
+        var replacement = value.unicodeScalars.map { UInt32($0.value) }
+        replacement.append(0x20) // ' '
+        scanner.splice(start, end, with: replacement)
     }
 
     private mutating func parsePublicId(_ raw: String) throws -> String {

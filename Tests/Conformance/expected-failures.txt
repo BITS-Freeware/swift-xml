@@ -29,7 +29,6 @@ not-wf-sa-119: M3: DTD validity not yet validated
 not-wf-sa-120: M3: DTD validity not yet validated
 not-wf-sa-153: M3: DTD validity not yet validated
 not-wf-sa-182: M3: DTD validity not yet validated
-o-p07pass1: M2/M3: not yet parsed
 o-p11pass1: M3: DTD validity not yet validated
 o-p53fail4: M3: DTD validation not fully implemented
 o-p60fail1: M3: DTD validation not fully implemented
@@ -54,7 +53,5 @@ rmt-ns10-044: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
 v-pe02: M2/M3: not yet parsed
 valid-not-sa-003: M3: empty external PE as ATTLIST default value not yet handled
-valid-not-sa-021: M2/M3: not yet parsed
 valid-not-sa-023: M2/M3: not yet parsed
-valid-sa-077: M2/M3: not yet parsed
 x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed
