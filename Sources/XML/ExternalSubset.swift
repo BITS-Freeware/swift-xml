@@ -32,6 +32,9 @@ struct ExternalSubsetParser {
     /// or PUBLIC identifier (external parameter entities). When nil, such
     /// references are rejected.
     var resolver: (any ExternalEntityResolver)?
+    /// Whether namespace processing applies. When true, entity and notation
+    /// names must not contain a colon (NE08).
+    var namespaceAware: Bool = true
 
     init(scanner: Scanner, initialDTD: DTD, resolver: (any ExternalEntityResolver)? = nil) {
         self.scanner = scanner
@@ -562,6 +565,11 @@ struct ExternalSubsetParser {
             scanner.skipWhitespace()
         }
         let name = try readName()
+        // NE08: an entity name must not contain a colon when namespace
+        // processing applies.
+        if namespaceAware, name.contains(":") {
+            throw err(.badExternalEntity, "colon not allowed in entity name")
+        }
         scanner.skipWhitespace()
         var isExternal = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 {
@@ -667,6 +675,11 @@ struct ExternalSubsetParser {
         scanner.consume(10) // `<!NOTATION`
         scanner.skipWhitespace()
         let name = try readName()
+        // NE08: a notation name must not contain a colon when namespace
+        // processing applies.
+        if namespaceAware, name.contains(":") {
+            throw err(.badExternalEntity, "colon not allowed in notation name")
+        }
         scanner.skipWhitespace()
         var systemId: String? = nil
         var publicId: String? = nil

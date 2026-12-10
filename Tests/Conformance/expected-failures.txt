@@ -8,5 +8,3 @@ rmt-ns-e1.0-13c: M3: DTD validity not yet validated
 rmt-ns10-005: M3: DTD validation not fully implemented
 rmt-ns10-006: M3: DTD validation not fully implemented
 rmt-ns10-012: M3: DTD validation not fully implemented
-rmt-ns10-043: M3: DTD validity not yet validated
-rmt-ns10-044: M3: DTD validity not yet validated

@@ -671,6 +671,13 @@ struct DTDParser {
             }
         }
         let name = try readName()
+        // NE08: an entity name must not contain a colon when namespace
+        // processing applies (rmt-ns10-043/044).
+        if config.namespaceAware, name.contains(":") {
+            throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "colon not allowed in entity name")
+        }
         let before = scanner.index
         scanner.skipWhitespace()
         if scanner.index == before {
@@ -815,6 +822,13 @@ struct DTDParser {
                                  byteOffset: scanner.byteOffset, message: "whitespace required after NOTATION in NOTATION declaration")
         }
         let name = try readName()
+        // NE08: a notation name must not contain a colon when namespace
+        // processing applies (rmt-ns10-044).
+        if config.namespaceAware, name.contains(":") {
+            throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "colon not allowed in notation name")
+        }
         let beforeNotationId = scanner.index
         scanner.skipWhitespace()
         if scanner.index == beforeNotationId && scanner.peek() != 0x3E { // '>'
@@ -929,6 +943,7 @@ struct DTDParser {
             }
             var subParser = ExternalSubsetParser(scanner: scanner, initialDTD: dtd,
                                                  resolver: resolver)
+            subParser.namespaceAware = config.namespaceAware
             let subDTD = try subParser.parse()
             // Merge the external PE's declarations into the DTD being built.
             for (name, entity) in subDTD.entities where dtd.entities[name] == nil {

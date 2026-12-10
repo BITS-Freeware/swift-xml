@@ -795,6 +795,26 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(ok).count >= 1)
     }
 
+    @Test func colonInEntityOrNotationNameIsRejectedWhenNamespaceAware() throws {
+        // NE08: an entity or notation name must not contain a colon when
+        // namespace processing applies (rmt-ns10-043/044).
+        var config = XMLParserConfig()
+        config.namespaceAware = true
+        func parseAll(_ xml: String) throws -> Int {
+            let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+            var count = 0
+            while try p.next() != nil { count += 1 }
+            return count
+        }
+        let badEntity = "<!DOCTYPE foo [\n<!ELEMENT foo ANY>\n<!ENTITY a:b \"bogus\">\n]>\n<foo/>"
+        #expect(throws: XMLParserError.self) { try parseAll(badEntity) }
+        let badNotation = "<!DOCTYPE foo [\n<!ELEMENT foo ANY>\n<!NOTATION a:b SYSTEM \"notation\">\n]>\n<foo/>"
+        #expect(throws: XMLParserError.self) { try parseAll(badNotation) }
+        // With namespace processing off, a colon is a legal NameChar.
+        config.namespaceAware = false
+        #expect(try parseAll(badEntity) >= 1)
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments

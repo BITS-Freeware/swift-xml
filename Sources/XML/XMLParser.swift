@@ -239,6 +239,7 @@ public final class XMLParser {
         let subScanner = Scanner(doc)
         var subParser = ExternalSubsetParser(scanner: subScanner, initialDTD: dtd,
                                               resolver: config.externalEntityResolver)
+        subParser.namespaceAware = config.namespaceAware
         let subDTD = try subParser.parse()
         // Record the general entities declared in the external subset: those
         // present after the merge but absent from the internal subset. A
