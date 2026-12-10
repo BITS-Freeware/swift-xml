@@ -430,12 +430,8 @@ struct ExternalSubsetParser {
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
-        // A parameter entity reference may stand for the element name (or a
-        // fragment starting with it). Splice it into the token stream first.
-        if scanner.peek() == 0x25 { // '%'
-            try splicePEReferenceIntoStream(&dtd)
-            scanner.skipWhitespace()
-        }
+        // The element name may be a parameter entity reference (possibly
+        // nested: `%e3;` -> `%e1;%e2;` -> `doc`). readDeclName expands it.
         let elementName = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
         var attrs: [AttributeDecl] = []
@@ -861,23 +857,59 @@ struct ExternalSubsetParser {
 
     /// Expand a parameter entity reference and return its text as a name.
     /// The PE must be a declared parameter entity with an internal value.
+    /// Nested references (`%e3;` -> `%e1;%e2;`) are expanded recursively so
+    /// name fragments concatenate (`do` + `c` -> `doc`, valid-not-sa-023).
     private mutating func expandPEName(dtd: DTD) throws -> String {
+        let refStart = scanner.index
         scanner.advance() // consume '%'
         let peName = try readName()
         guard scanner.peek() == 0x3B else { // ';'
             throw err(.badExternalEntity, "expected ; after parameter entity reference")
         }
         scanner.advance()
+        let refEnd = scanner.index
         guard let decl = dtd.entities[peName], decl.kind == .parameter,
               let value = decl.value, !value.isEmpty else {
             throw err(.badExternalEntity, "undefined parameter entity " + peName)
         }
-        // The expansion must be a single valid Name (no whitespace, no markup).
-        let trimmed = value.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, Productions.isName(trimmed) else {
-            throw err(.badExternalEntity, "parameter entity expansion is not a name")
+        // Resolve nested references first so the spliced text contains no
+        // '%' (`%e3;` -> `%e1;%e2;` -> `doc`).
+        var expanded = value
+        var guardCount = 0
+        while expanded.contains("%"), guardCount < 100 {
+            guardCount += 1
+            var result = ""
+            var i = expanded.startIndex
+            var replaced = false
+            while i < expanded.endIndex {
+                if expanded[i] == "%" {
+                    var j = expanded.index(after: i)
+                    while j < expanded.endIndex, expanded[j] != ";" { j = expanded.index(after: j) }
+                    if j < expanded.endIndex {
+                        let refName = String(expanded[expanded.index(after: i)..<j])
+                        if let refDecl = dtd.entities[refName], refDecl.kind == .parameter,
+                           let refValue = refDecl.value, !refValue.isEmpty {
+                            result += refValue
+                            i = expanded.index(after: j)
+                            replaced = true
+                            continue
+                        }
+                    }
+                }
+                result.append(expanded[i])
+                i = expanded.index(after: i)
+            }
+            expanded = result
+            if !replaced { break }
         }
-        return trimmed
+        // Splice the raw expansion into the token stream (with a separating
+        // space) and let the regular declaration grammar re-read it: this
+        // handles both a bare Name (`%e3;` -> `doc`) and a fragment that
+        // continues into attributes (`%e;` -> `doc a1 CDATA`).
+        let replacement = expanded.unicodeScalars.map { UInt32($0.value) } + [0x20]
+        scanner.splice(refStart, refEnd, with: replacement)
+        scanner.skipWhitespace()
+        return try readName()
     }
 
     /// Read an attribute type ([56] attspec): either `NOTATION (list)`,

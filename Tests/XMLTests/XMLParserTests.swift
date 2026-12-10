@@ -760,6 +760,33 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(noSpacePub) }
     }
 
+    @Test func peNameFragmentConcatenation() throws {
+        // A parameter entity reference at the ATTLIST element-name position
+        // whose value is itself nested references concatenates the fragments
+        // (`%e3;` -> `%e1;%e2;` -> `doc`, valid-not-sa-023). The PEs live in
+        // an external subset, where %name; is allowed inside PE values.
+        let xml = """
+        <!DOCTYPE doc SYSTEM "pe-frag.ent">
+        <doc a1="x"/>
+        """
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "pe-frag.ent": Array("""
+            <!ENTITY % e1 "do">
+            <!ENTITY % e2 "c">
+            <!ENTITY % e3 "%e1;%e2;">
+            <!ATTLIST %e3; a1 CDATA "v1">
+            """.utf8),
+        ])
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var ev: [XMLEvent] = []
+        while let e = try p.next() { ev.append(e) }
+        #expect(ev == [
+            .elementStart(name: "doc", attributes: [XMLAttribute(name: "a1", value: "x")]),
+            .elementEnd(name: "doc"),
+        ])
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves
