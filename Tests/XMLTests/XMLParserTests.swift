@@ -822,6 +822,18 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func elementWithXmlnsPrefixIsRejected() throws {
+        // NE13c: an element must not have the prefix `xmlns`
+        // (rmt-ns-e1.0-13c).
+        var config = XMLParserConfig()
+        config.namespaceAware = true
+        let xml = "<!DOCTYPE foo [\n<!ELEMENT xmlns:foo EMPTY>\n]>\n<xmlns:foo/>"
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        #expect(throws: XMLParserError.self) {
+            while try p.next() != nil {}
+        }
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments

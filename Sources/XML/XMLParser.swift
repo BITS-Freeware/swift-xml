@@ -949,7 +949,13 @@ public final class XMLParser {
         //    new scope (which includes them). The `xml` and `xmlns` prefixes
         //    are always bound (implicit), so they are always considered bound.
         if let p = prefixOf(name) {
-            if p != "xml" && p != "xmlns" && newScope[p] == nil {
+            // NE13c: an element must not have the prefix `xmlns`.
+            if p == "xmlns" {
+                throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "element must not have the xmlns prefix")
+            }
+            if p != "xml" && newScope[p] == nil {
                 throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset,
                                       message: "unbound element prefix \(p)")
