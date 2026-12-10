@@ -481,15 +481,19 @@ struct ExternalSubsetParser {
         var isExternal = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 {
             let value = try readQuotedString()
-            // EntityValue (§4.5): `&` is allowed only as an entity
-            // reference (named or numeric); bare `&` is not well-formed.
-            // `%` is rejected (matching the internal-subset parser).
-            if value.contains("%") {
-                throw err(.badExternalEntity, "entity value must not contain %")
-            }
+            // EntityValue [10] `::= '%'? ...`: a `%` is allowed only when it
+            // begins a PEReference (`%name;`); a bare `%` is not well-formed.
+            // '&' is allowed only as an entity reference; bare '&' is not.
             var i = value.startIndex
             while i < value.endIndex {
-                if value[i] == "&" {
+                if value[i] == "%" {
+                    var j = value.index(after: i)
+                    while j < value.endIndex, !value[j].isWhitespace && value[j] != ";" { j = value.index(after: j) }
+                    if j >= value.endIndex || value[j] != ";" {
+                        throw err(.badExternalEntity, "bare '%' in entity value")
+                    }
+                    i = value.index(after: j)
+                } else if value[i] == "&" {
                     let rest = value[value.index(after: i)...]
                     if rest.hasPrefix("#") {
                         var j = value.index(after: i)

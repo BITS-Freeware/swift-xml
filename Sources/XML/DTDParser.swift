@@ -545,6 +545,9 @@ struct DTDParser {
         var isExternal = false
         if let q = scanner.peek(), q == 0x22 || q == 0x27 { // '"' or '\''
             let value = try readQuotedString()
+            // WFC: PEs in Internal Subset (§2.8): a PEReference may not occur
+            // inside an entity declaration in the internal subset. A bare '%'
+            // is also not well-formed. Reject '%' unconditionally here.
             if value.contains("%") {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "internal entity value must not contain '%'")

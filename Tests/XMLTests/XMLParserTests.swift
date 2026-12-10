@@ -530,6 +530,26 @@ struct DoctypeInternalSubsetTests {
         let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ENTITY e SYSTEM \"e.bin\" NDATA n>\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
         #expect(try events(xml).count == 2)
     }
+
+    @Test func peReferenceInInternalEntityValueIsRejected() throws {
+        // WFC: PEs in Internal Subset (§2.8): a PEReference may not occur
+        // inside an entity declaration in the internal subset.
+        let xml = "<!DOCTYPE doc [\n<!ENTITY % e \"\">\n<!ENTITY foo \"%e;\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func peReferenceInInternalParameterEntityValueIsRejected() throws {
+        // Same WFC applies to parameter entity declarations in the internal subset.
+        let xml = "<!DOCTYPE doc [\n<!ENTITY % e1 \"\">\n<!ENTITY % e2 \"%e1;\">\n<!ELEMENT doc (#PCDATA)>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func peReferenceInExternalEntityValueParses() throws {
+        // PEReferences in entity values are allowed in an external subset.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY % pe \"hello\">\n<!ENTITY ent \"%pe;\">\n"
+        #expect(try eventsWithExternal(xml, dtd: dtd).count == 2)
+    }
 }
 
 /// A resolver that serves a fixed external DTD subset for a given system ID.
