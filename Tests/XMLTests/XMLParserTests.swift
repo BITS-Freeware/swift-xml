@@ -670,6 +670,32 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func firstEntityDeclarationIsBinding() throws {
+        // The first declaration of an entity is binding; a redeclaration of
+        // the same kind is ignored (valid-sa-086). The empty entity resolves
+        // to empty text.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY e \"\">\n<!ENTITY e \"<foo>\">\n]>\n<doc>&e;</doc>"
+        let ev = try events(xml)
+        #expect(ev == [
+            .elementStart(name: "doc", attributes: []),
+            .text(""),
+            .elementEnd(name: "doc"),
+        ])
+    }
+
+    @Test func parameterAndGeneralEntitiesAreDistinct() throws {
+        // Parameter and general entities live in different namespaces: a
+        // redeclaration only replaces a declaration of the same kind
+        // (valid-sa-085). The general entity `e` is declared empty.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY % e \"<foo>\">\n<!ENTITY e \"\">\n]>\n<doc>&e;</doc>"
+        let ev = try events(xml)
+        #expect(ev == [
+            .elementStart(name: "doc", attributes: []),
+            .text(""),
+            .elementEnd(name: "doc"),
+        ])
+    }
+
     @Test func externalPEEntityValueWithPEReferenceParses() throws {
         // An external parameter entity may declare an entity whose value
         // contains a PEReference (§2.8 applies to the internal subset, not

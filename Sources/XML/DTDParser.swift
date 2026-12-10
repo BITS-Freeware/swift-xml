@@ -23,6 +23,18 @@ struct EntityDecl {
         case general
         case parameter
     }
+
+    /// Parameter and general entities live in different namespaces: a
+    /// redeclaration only replaces a declaration of the SAME kind
+    /// (valid-sa-085: `%e` and `e` are distinct entities).
+    func matchesKind(_ other: Kind) -> Bool {
+        switch (kind, other) {
+        case (.general, .general), (.parameter, .parameter):
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 /// An element declaration (content model kept, not validated).
@@ -652,7 +664,14 @@ struct DTDParser {
                 } else { i = value.index(after: i) }
             }
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
-            dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+            // The first declaration of an entity is binding; a redeclaration
+            // is ignored (valid-sa-086). Parameter and general entities live
+            // in different namespaces (valid-sa-085).
+            if let existing = dtd.entities[name], existing.matchesKind(kind) {
+                // redeclaration of the same kind: ignored
+            } else {
+                dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
+            }
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
             scanner.skipWhitespace()
