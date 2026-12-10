@@ -736,6 +736,15 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml9) }
     }
 
+    @Test func entityDeclRequiresSpaceAfterKeyword() throws {
+        // [71]/[72] S is required after `<!ENTITY` and after `%` in a
+        // parameter entity (o-p71fail4, o-p72fail2).
+        let noSpace = "<!DOCTYPE doc [\n<!ENTITYge \"x\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(noSpace) }
+        let noSpacePE = "<!DOCTYPE doc [\n<!ENTITY %pe \"x\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(noSpacePE) }
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves

@@ -622,17 +622,35 @@ struct DTDParser {
     private mutating func parseEntityDecl(_ dtd: inout DTD) throws {
         scanner.consume(8) // `<!ENTITY`
         // Parameter entity: %name. Space is required before the '%'.
+        // The '%' check runs before skipWhitespace: `<!ENTITY%e` (no space)
+        // is not-wf, while `<!ENTITY % e` is a valid parameter entity.
         if scanner.peek() == 0x25 { // '%'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                  byteOffset: scanner.byteOffset,
                                  message: "space required before parameter entity %")
+        }
+        // [71] `entityDecl ::= '<!ENTITY' S ...`: whitespace is required
+        // after `<!ENTITY` (o-p71fail4).
+        let beforeEntity = scanner.index
+        scanner.skipWhitespace()
+        if scanner.index == beforeEntity {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "space required after <!ENTITY")
         }
         scanner.skipWhitespace()
         var isParameter = false
         if scanner.peek() == 0x25 { // '%'
             isParameter = true
             scanner.advance()
+            // [72] `S? '%' S Name ...`: whitespace is required after '%'.
+            let beforePercent = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == beforePercent {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "space required after % in parameter entity")
+            }
         }
         let name = try readName()
         let before = scanner.index
