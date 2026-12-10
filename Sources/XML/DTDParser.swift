@@ -231,10 +231,10 @@ struct DTDParser {
                 i = j
                 continue
             }
-            guard let decl = dtd.entities[ref], decl.kind == .parameter, let pe = decl.value else {
+            guard let decl = dtd.entities[ref], decl.kind == .general, let pe = decl.value else {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                      byteOffset: scanner.byteOffset,
-                                     message: "attribute default value references unknown parameter entity \(ref)")
+                                     message: "attribute default value references unknown general entity \(ref)")
             }
             _ = pe // parameter entity bodies are validated as markup elsewhere
             i = j
@@ -468,10 +468,54 @@ struct DTDParser {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "attribute default value must be quoted")
             }
+            if let dv = defaultValue {
+                try validateAttributeDefaultEntities(dv, dtd: dtd)
+            }
             attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))
         }
         dtd.attributes[elementName] = attrs
+    }
+
+    /// Entity Declared WFC (§4.1): a general entity reference in an attribute
+    /// default value must be declared in or before the point where the
+    /// attribute is declared. Numeric character references and the five
+    /// predefined entities are always allowed.
+    private func validateAttributeDefaultEntities(_ value: String, dtd: DTD) throws {
+        var i = value.startIndex
+        while i < value.endIndex {
+            if value[i] != "&" { i = value.index(after: i); continue }
+            var j = value.index(after: i)
+            var ref = ""
+            if j < value.endIndex && value[j] == "#" {
+                // Numeric character reference: allow (syntax checked elsewhere).
+                while j < value.endIndex && value[j] != ";" { j = value.index(after: j) }
+                if j >= value.endIndex {
+                    throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                         byteOffset: scanner.byteOffset, message: "unterminated character reference in attribute default")
+                }
+                i = value.index(after: j)
+                continue
+            }
+            while j < value.endIndex && value[j] != ";" {
+                ref.append(String(value[j]))
+                j = value.index(after: j)
+            }
+            if j >= value.endIndex {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset, message: "unterminated entity reference in attribute default")
+            }
+            if ref == "lt" || ref == "gt" || ref == "amp" || ref == "apos" || ref == "quot" {
+                i = value.index(after: j)
+                continue
+            }
+            guard let decl = dtd.entities[ref], decl.kind == .general, decl.value != nil else {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset,
+                                     message: "attribute default references entity '\(ref)' that is not declared before this ATTLIST")
+            }
+            i = value.index(after: j)
+        }
     }
 
     /// Read an attribute type ([56] attspec): either `NOTATION (list)`,

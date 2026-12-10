@@ -455,6 +455,20 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func attlistDefaultReferencingDeclaredGeneralEntityParses() throws {
+        // Entity Declared WFC (§4.1): the entity is declared before the
+        // ATTLIST that references it in a default value.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ENTITY ge1 \"abcdef\">\n<!ATTLIST doc a1 CDATA \"&ge1;\">\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func attlistDefaultReferencingUndeclaredEntityIsRejected() throws {
+        // Entity Declared WFC (§4.1): the entity is not declared before the
+        // ATTLIST that references it.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 CDATA \"&e;\">\n<!ENTITY e \"v\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func attlistMissingSpaceBetweenNameAndTypeIsRejected() throws {
         let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1(foo|bar) #IMPLIED>\n]>\n<doc/>"
         #expect(throws: XMLParserError.self) { try events(xml) }
