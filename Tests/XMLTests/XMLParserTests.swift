@@ -615,6 +615,20 @@ struct DoctypeInternalSubsetTests {
         #expect(count == 2)
     }
 
+    @Test func conditionalSectionNameFromExternalPEParses() throws {
+        // A conditional section name may come from a parameter entity
+        // declared in the external subset itself; the expansion may include
+        // the '[' bracket.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ENTITY % e \"INCLUDE[\">\n<![ %e; <!ATTLIST doc a1 CDATA \"v1\"> ]]>\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = StubResolver(externalDTD: dtd)
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 2)
+    }
+
     @Test func externalPEEntityValueWithPEReferenceParses() throws {
         // An external parameter entity may declare an entity whose value
         // contains a PEReference (§2.8 applies to the internal subset, not
