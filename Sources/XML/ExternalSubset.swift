@@ -342,9 +342,16 @@ struct ExternalSubsetParser {
         scanner.skipWhitespace()
         let name = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
+        // A parameter entity reference may stand for the whole content
+        // spec (e.g. `%e;` expanding to `(#PCDATA)>`). Splice it into the
+        // token stream and continue.
+        if scanner.peek() == 0x25 { // '%'
+            try splicePEReferenceIntoStream(&dtd)
+            scanner.skipWhitespace()
+        }
         var model = ""
         if scanner.peek() == 0x28 { // '('
-            model = try readContentModel()
+            model = try readContentModel(&dtd)
         } else {
             while let c = scanner.peek() {
                 if c == 0x3E { break }
@@ -352,6 +359,14 @@ struct ExternalSubsetParser {
                 scanner.advance()
             }
             model = model.trimmingCharacters(in: .whitespaces)
+        }
+        // A parameter entity reference may also follow the content spec
+        // (e.g. `%e;` expanding to `>`), or appear inside it when the spec
+        // spans several references. Splice each reference and continue.
+        while true {
+            scanner.skipWhitespace()
+            guard scanner.peek() == 0x25 else { break } // '%'
+            try splicePEReferenceIntoStream(&dtd)
         }
         // Production [46] `contentSpec S? '>'`: whitespace may precede '>'.
         scanner.skipWhitespace()
@@ -362,10 +377,17 @@ struct ExternalSubsetParser {
         dtd.elements[name] = ElementDecl(name: name, contentModel: model)
     }
 
-    private mutating func readContentModel() throws -> String {
+    private mutating func readContentModel(_ dtd: inout DTD) throws -> String {
         var model = ""
         var depth = 0
         while let c = scanner.peek() {
+            // A parameter entity reference inside the content model is
+            // spliced into the token stream (e.g. `%choice1;%choice2;`
+            // where the references together form one group).
+            if c == 0x25 { // '%'
+                try splicePEReferenceIntoStream(&dtd)
+                continue
+            }
             if c == 0x28 { // '('
                 depth += 1
             } else if c == 0x29 { // ')'
