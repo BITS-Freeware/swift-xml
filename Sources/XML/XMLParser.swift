@@ -364,6 +364,13 @@ public final class XMLParser {
             scanner.advance()
             scanner.skipWhitespace()
             let value = try readAttributeValue()
+            // Erratum E57: the xml:space attribute value must be "preserve"
+            // or "default"; any other value is an error.
+            if attrName == "xml:space", value != "preserve", value != "default" {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "xml:space value must be preserve or default")
+            }
             attrs.append(XMLAttribute(name: attrName, value: value))
             // Whitespace is required between attributes (S+ in the Att spec).
             // The next token must be whitespace, `>` or `/`; a name-start char

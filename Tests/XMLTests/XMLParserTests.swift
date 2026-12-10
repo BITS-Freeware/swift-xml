@@ -775,6 +775,17 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(xml) }
     }
 
+    @Test func xmlSpaceAttributeMustBePreserveOrDefault() throws {
+        // Erratum E57: the xml:space attribute value must be "preserve" or
+        // "default"; any other value is an error (rmt-e2e-57).
+        let bad = "<foo xml:space=\"discard-all-but-the-first-three-spaces\"/>"
+        #expect(throws: XMLParserError.self) { try events(bad) }
+        let ok = "<foo xml:space=\"preserve\"/>"
+        #expect(try events(ok).count == 2)
+        let ok2 = "<foo xml:space=\"default\"/>"
+        #expect(try events(ok2).count == 2)
+    }
+
     @Test func peNameFragmentConcatenation() throws {
         // A parameter entity reference at the ATTLIST element-name position
         // whose value is itself nested references concatenates the fragments
