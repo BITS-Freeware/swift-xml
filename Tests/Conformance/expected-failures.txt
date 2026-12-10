@@ -74,7 +74,6 @@ valid-not-sa-011: M2/M3: not yet parsed
 valid-not-sa-012: M2/M3: not yet parsed
 valid-not-sa-018: M2/M3: not yet parsed
 valid-not-sa-019: M2/M3: not yet parsed
-valid-not-sa-020: M2/M3: not yet parsed
 valid-not-sa-021: M2/M3: not yet parsed
 valid-not-sa-023: M2/M3: not yet parsed
 valid-not-sa-024: M2/M3: not yet parsed

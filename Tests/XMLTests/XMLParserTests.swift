@@ -583,6 +583,30 @@ struct DoctypeInternalSubsetTests {
         while try p.next() != nil { count += 1 }
         #expect(count == 2)
     }
+
+    @Test func peExpansionAtAttributeNamePositionParses() throws {
+        // [30] decldecl allows %name; where a Name is expected; the
+        // expansion must be a single valid Name.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY % an \"a1\">\n<!ATTLIST doc %an; CDATA \"v1\">\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = StubResolver(externalDTD: dtd)
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 2)
+    }
+
+    @Test func peExpansionAtElementNamePositionParses() throws {
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc/>"
+        let dtd = "<!ENTITY % en \"doc\">\n<!ELEMENT %en; (#PCDATA)>\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = StubResolver(externalDTD: dtd)
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 2)
+    }
 }
 
 /// A resolver that serves a fixed set of files by system ID.
@@ -674,3 +698,4 @@ struct StandaloneExternalEntityTests {
         ])
     }
 }
+

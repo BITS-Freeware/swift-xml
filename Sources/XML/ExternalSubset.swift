@@ -340,7 +340,7 @@ struct ExternalSubsetParser {
     private mutating func parseElementDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ELEMENT`
         scanner.skipWhitespace()
-        let name = try readName()
+        let name = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
         var model = ""
         if scanner.peek() == 0x28 { // '('
@@ -388,7 +388,7 @@ struct ExternalSubsetParser {
     private mutating func parseAttlistDecl(_ dtd: inout DTD) throws {
         scanner.consume(9) // `<!ATTLIST`
         scanner.skipWhitespace()
-        let elementName = try readName()
+        let elementName = try readDeclName(dtd: dtd)
         scanner.skipWhitespace()
         var attrs: [AttributeDecl] = []
         while true {
@@ -400,7 +400,7 @@ struct ExternalSubsetParser {
                 scanner.advance()
                 break
             }
-            let attrName = try readName()
+            let attrName = try readDeclName(dtd: dtd)
             scanner.skipWhitespace()
             let type = try readAttType()
             scanner.skipWhitespace()
@@ -689,6 +689,38 @@ struct ExternalSubsetParser {
             throw err(.badExternalEntity, "empty name in external subset")
         }
         return name
+    }
+
+    /// Read a name at a declaration position, expanding a leading parameter
+    /// entity reference ([30] `decldecl` allows `%name;` where a Name is
+    /// expected: element type, attribute name, entity name). The expansion
+    /// must be a single valid Name.
+    private mutating func readDeclName(dtd: DTD) throws -> String {
+        if scanner.peek() == 0x25 { // '%'
+            return try expandPEName(dtd: dtd)
+        }
+        return try readName()
+    }
+
+    /// Expand a parameter entity reference and return its text as a name.
+    /// The PE must be a declared parameter entity with an internal value.
+    private mutating func expandPEName(dtd: DTD) throws -> String {
+        scanner.advance() // consume '%'
+        let peName = try readName()
+        guard scanner.peek() == 0x3B else { // ';'
+            throw err(.badExternalEntity, "expected ; after parameter entity reference")
+        }
+        scanner.advance()
+        guard let decl = dtd.entities[peName], decl.kind == .parameter,
+              let value = decl.value, !value.isEmpty else {
+            throw err(.badExternalEntity, "undefined parameter entity " + peName)
+        }
+        // The expansion must be a single valid Name (no whitespace, no markup).
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, Productions.isName(trimmed) else {
+            throw err(.badExternalEntity, "parameter entity expansion is not a name")
+        }
+        return trimmed
     }
 
     /// Read an attribute type ([56] attspec): either `NOTATION (list)`,
