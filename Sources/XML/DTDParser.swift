@@ -405,11 +405,16 @@ struct DTDParser {
                 break
             }
             let attrName = try readName()
+            let beforeName = scanner.index
             scanner.skipWhitespace()
-            let type = try readName()
+            if scanner.index == beforeName && scanner.peek() != 0x3E { // '>'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "whitespace required between attribute name and type")
+            }
+            let type = try readAttType()
             let validTypes: Set<String> = ["CDATA", "ID", "IDREF", "IDREFS", "ENTITY", "ENTITIES", "NMTOKEN", "NMTOKENS", "NOTATION"]
-            if !validTypes.contains(type) {
-                // enumerate: NAME is invalid
+            if !type.hasPrefix("(") && !type.hasPrefix("NOTATION") && !validTypes.contains(type) {
+                // A single-name type must be one of the predefined types.
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "invalid attribute type " + type)
             }
@@ -451,6 +456,65 @@ struct DTDParser {
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))
         }
         dtd.attributes[elementName] = attrs
+    }
+
+    /// Read an attribute type ([56] attspec): either `NOTATION (list)`,
+    /// `(list)`, or a single Name (CDATA, ID, IDREF, ENTITY, NMTOKEN,
+    /// NMTOKENS, IDREFS, ENTITIES, NOTATION). Returns the type text.
+    private mutating func readAttType() throws -> String {
+        if scanner.matches([0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
+            var type = "NOTATION"
+            scanner.consume(8)
+            let beforeNotation = scanner.index
+            scanner.skipWhitespace()
+            if scanner.index == beforeNotation {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset, message: "whitespace required after NOTATION in attribute type")
+            }
+            type.append(" ")
+            type.append(try readAttList())
+            return type
+        }
+        if scanner.peek() == 0x28 { // '('
+            return try readAttList()
+        }
+        return try readName()
+    }
+
+    /// Read an enumerated attribute-type list `(name | name | ...)`. The
+    /// scanner is at the '('. Validates the structure ([56] attspec): a
+    /// non-empty list of Names separated by `|`. Returns the normalized
+    /// text including the parentheses.
+    private mutating func readAttList() throws -> String {
+        guard scanner.peek() == 0x28 else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset, message: "expected ( in attribute type list")
+        }
+        scanner.advance()
+        var names: [String] = []
+        while true {
+            scanner.skipWhitespace()
+            let c = scanner.peek()
+            if c == 0x29 { // ')'
+                scanner.advance()
+                break
+            }
+            guard let c, c != 0x7C else { // '|'
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                     byteOffset: scanner.byteOffset, message: "invalid attribute type list")
+            }
+            let name = try readName()
+            names.append(name)
+            scanner.skipWhitespace()
+            if scanner.peek() == 0x7C { // '|'
+                scanner.advance()
+            }
+        }
+        guard !names.isEmpty else {
+            throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                 byteOffset: scanner.byteOffset, message: "empty attribute type list")
+        }
+        return "(" + names.joined(separator: "|") + ")"
     }
 
     // MARK: - Entity declarations

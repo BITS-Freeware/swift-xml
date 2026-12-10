@@ -407,6 +407,36 @@ struct DoctypeInternalSubsetTests {
             .elementEnd(name: "doc"),
         ])
     }
+
+    @Test func attlistEnumeratedTypeParses() throws {
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 (foo|bar) #IMPLIED>\n]>\n<doc a1=\"foo\"/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func attlistNotationTypeParses() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 NOTATION (n|m) #IMPLIED>\n]>\n<doc a1=\"n\"/>"
+        #expect(try events(xml).count == 2)
+    }
+
+    @Test func attlistCommaSeparatedListIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 (a,b,c) \"a\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func attlistEmptyTypeListIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 () #IMPLIED>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func attlistMissingSpaceBetweenNameAndTypeIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1(foo|bar) #IMPLIED>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func attlistMissingSpaceAfterNotationIsRejected() throws {
+        let xml = "<!DOCTYPE doc [\n<!NOTATION n SYSTEM \"n.sys\">\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 NOTATION(n) #IMPLIED>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
 }
 
 /// A resolver that serves a fixed external DTD subset for a given system ID.
