@@ -1,13 +1,8 @@
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
-ibm-not-wf-P53-ibm53n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P68-ibm68n08.xml: M2/M3: external entity file missing from the suite tree
-ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
 not-wf-sa-083: M2/M3: external entity file missing from the suite tree
 o-p11pass1: M3: DTD validity not yet validated
-o-p53fail4: M3: DTD validation not fully implemented
-o-p75fail1: M3: DTD validity not yet validated
-o-p75fail2: M3: DTD validity not yet validated
 rmt-e2e-18: M2/M3: not yet parsed
 rmt-e2e-34: M3: DTD validity not yet validated
 rmt-e2e-55: expected the parser to reject it, but it parsed

@@ -745,6 +745,21 @@ struct DoctypeInternalSubsetTests {
         #expect(throws: XMLParserError.self) { try events(noSpacePE) }
     }
 
+    @Test func attlistAttributeDefaultIsRequired() throws {
+        // [60] an ATTLIST attribute must carry a default value
+        // (o-p53fail4).
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc EMPTY>\n<!ATTLIST doc att CDATA>\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func entityDeclRequiresSpaceAfterSystemOrPublic() throws {
+        // [75] S is required after SYSTEM and after PUBLIC (o-p75fail1/2).
+        let noSpaceSys = "<!DOCTYPE doc [\n<!ENTITY ent SYSTEM\"nop.ent\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(noSpaceSys) }
+        let noSpacePub = "<!DOCTYPE doc [\n<!ENTITY ent PUBLIC\"Pubid\" \"nop.ent\">\n]>\n<doc/>"
+        #expect(throws: XMLParserError.self) { try events(noSpacePub) }
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves

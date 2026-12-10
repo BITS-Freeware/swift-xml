@@ -500,7 +500,10 @@ struct DTDParser {
                 defaultValue = try readQuotedString()
                 defaultKind = "default"
             } else if scanner.peek() == 0x3E { // '>' — no default
-                // defaultKind stays ""
+                // [60] the default is required: an ATTLIST attribute must
+                // carry a default value (o-p53fail4).
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset, message: "attribute default value is required")
             } else {
                 // A default value that isn't quoted (e.g. `v1`) is a well-formedness error.
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
@@ -709,14 +712,30 @@ struct DTDParser {
             }
         } else if scanner.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             scanner.consume(6)
+            // [75] `SYSTEM S Syslit`: whitespace is required after SYSTEM
+            // (o-p75fail2).
+            let beforeSystem = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == beforeSystem {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "space required after SYSTEM in entity declaration")
+            }
             let systemId = try readQuotedString()
             isExternal = true
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: nil)
         } else if scanner.matches([0x50, 0x55, 0x42, 0x4C, 0x49, 0x43]) { // PUBLIC
             scanner.consume(6)
+            // [75] `PUBLIC S PubidLiteral`: whitespace is required after
+            // PUBLIC (o-p75fail1).
+            let beforePublic = scanner.index
             scanner.skipWhitespace()
+            if scanner.index == beforePublic {
+                throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "space required after PUBLIC in entity declaration")
+            }
             let publicId = try readQuotedString()
             let (pub, sys) = try readPublicSystemPair(publicId: publicId)
             isExternal = true
