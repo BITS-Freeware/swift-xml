@@ -7,7 +7,7 @@
 - **Previous:** 2026-12-08: M3 — content-model validator: parse recursive groups, #PCDATA handling (first atom + all-pipe + zero-or-more), whitespace/space-required, nested-PCDATA rejection, mixed/standard branch checks; 17 stale expected-failures removed; conformance 1695/2002 (valid 564/729, invalid 137/229, error 21/27, not-wf 973/1017); 307 expected-failures; harness OK.
 - **Previous:** M3 — undefined entities in internal entity values rejected (CDATA/predefined refs skipped); tests removed: not-wf-sa-077, ibm-not-wf-P66-ibm66n03.xml; 342 expected-failures; conformance 1660/2002. Previous: M3 — PUBLIC/SYSTEM IDs: whitespace required between them, '[' rejected in PUBLIC IDs; 344 expected-failures; conformance 1658/2002. Previous: M3 — DTD validation: circular internal entities rejected, bare '&' in attribute defaults rejected, invalid attribute types rejected, space required between type/default and entity name/value; 349 expected-failures; conformance 1653/2002. M3 — fixed `<!ATTLIST` consume length (9 chars); re-ran full conformance, removed 132 stale expected-failures entries that now pass, added 58 honest M3 DTD-validity expected-failures (unvalidated not-wf cases). Conformance 1583/2312, harness consistent, 729 expected failures.
 - **Previous internal-subset fix:** `]`-terminated internal subset now parses; 157 stale entries removed, 101 added. (return at `]`): valid-sa-001 now passes. After the fix, ~258 previously-unparseable DTD cases parse through a now-shallow DTD parser: 157 stale `expected-failures.txt` entries removed, 101 genuine M3-not-validated not-wf cases added (`M3: DTD validity not yet validated`). Conformance total 1489/2312 (valid 144/729, error 23/28, invalid 93/229, not-wf 1229/1326), 823 expected failures, harness consistent.
-- **Next step:** M3 — external DTD subsets (SYSTEM/PUBLIC): opt-in resolver + external-subset parsing, to clear the 10 `DOCTYPE/DTD not yet supported` cases. In-scope remaining work: attribute-list default validation, pattern-attr validation, internal-subset entity/PE declarations.
+- **Next step:** M3 "How to do M3" step 2 in ROADMAP.md: one DTD reader for both subsets. `docs/M3-failures.md` lists the 272 failing cases by cause, and `XMLConformance --failures` prints the current ones.
 - **Blocked on:** nothing.
 
 ## Starting pass counts (M0, 2026-12-05)
@@ -34,6 +34,7 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 ## Log
 
+- 2026-12-08: M3 failures grouped into 14 causes (`docs/M3-failures.md`); "How to do M3" added to ROADMAP; `--failures` flag on the conformance runner.
 - 2026-12-08: M3 — DTD content-model validator rewritten (recursive groups, #PCDATA rules); 17 stale expected-failures removed; conformance 1695/2002.
 - 2026-12-08: M3 — parameter-entity DTD parsing: space before '%' required, illegal char in entity values rejected, attribute-default parameter-entity expansion; stale entries removed (300 listed); conformance 1702/2002.
 - 2026-12-08: M3 — undefined entities in internal entity values rejected (CDATA/predefined refs skipped); 2 stale entries removed; conformance 1660/2002.

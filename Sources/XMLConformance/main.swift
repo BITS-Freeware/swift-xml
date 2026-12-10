@@ -3,7 +3,8 @@
 // category, and exits non-zero if the run is inconsistent with
 // `Tests/Conformance/expected-failures.txt`.
 //
-// Usage: swift run xmlconformance [--root <dir>]
+// Usage: swift run xmlconformance [--root <dir>] [--failures]
+//   --failures  print id, type, path and reason for every failing case.
 //   --root  the xmlconf directory (default: Tests/Conformance/xmlconf,
 //           relative to the current working directory, which is the
 //           repository root when run from the package).
@@ -36,6 +37,11 @@ if args.contains("--tsv") {
     args.removeAll { $0 == "--tsv" }
     tsv = true
 }
+var failures = false
+if args.contains("--failures") {
+    args.removeAll { $0 == "--failures" }
+    failures = true
+}
 if args.contains("--cases") {
     args.removeAll { $0 == "--cases" }
     cases = true
@@ -59,6 +65,16 @@ if cases {
 
 let results = try harness.run(parser: RealParser())
 let counts = ConformanceHarness.counts(results)
+
+if failures {
+    // One line per failing case: id, type, relative path, and why it failed.
+    // Group these by the text after "rejected it:" to find shared causes.
+    let byPath = Dictionary(uniqueKeysWithValues: try catalog.load().map { ($0.id, $0.relativePath) })
+    for r in results where !r.passed {
+        print("\(r.id)\t\(r.type)\t\(byPath[r.id] ?? "")\t\(r.detail)")
+    }
+    exit(0)
+}
 
 if tsv {
     // Machine-readable per-case report: id, type, passed, hasDOCTYPE.

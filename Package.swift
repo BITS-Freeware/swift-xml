@@ -10,5 +10,5 @@ let package = Package(
         .target(name: "XML", path: "Sources/XML"),
         .executableTarget(name: "XMLConformance", dependencies: ["XML"], path: "Sources/XMLConformance"),
         .testTarget(name: "XMLTests", dependencies: ["XML"], path: "Tests/XMLTests"),
-    ],
+    ]
 )
