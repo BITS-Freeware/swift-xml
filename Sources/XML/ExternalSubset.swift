@@ -429,6 +429,28 @@ struct ExternalSubsetParser {
             } else if let q = scanner.peek(), q == 0x22 || q == 0x27 {
                 defaultValue = try readQuotedString()
                 defaultKind = "default"
+            } else if scanner.peek() == 0x25 { // '%' — PE reference as default
+                // Splice the PE's expansion into the token stream, then read
+                // the default value from the spliced position. The expansion
+                // is the default value itself (a quoted string or a keyword).
+                try splicePEReferenceIntoStream(&dtd)
+                if let q = scanner.peek(), q == 0x22 || q == 0x27 {
+                    defaultValue = try readQuotedString()
+                    defaultKind = "default"
+                } else if scanner.peek() == 0x23 { // '#'
+                    scanner.advance()
+                    var kind = ""
+                    while let k = scanner.peek() {
+                        if k == 0x20 || k == 0x09 || k == 0x0A || k == 0x0D || k == 0x3E { break }
+                        kind.unicodeScalars.append(xmlScalar(k))
+                        scanner.advance()
+                    }
+                    defaultKind = kind
+                    scanner.skipWhitespace()
+                    if kind == "FIXED" {
+                        defaultValue = try readQuotedString()
+                    }
+                }
             }
             if let dv = defaultValue {
                 try validateAttributeDefaultEntities(dv, dtd: dtd)
