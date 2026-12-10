@@ -835,8 +835,12 @@ struct DTDParser {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "undefined parameter entity " + peName)
         }
+        // Character references in the PE value are expanded when the PE is
+        // referenced (XML §4.5.1), before the value is parsed as markup
+        // declarations.
+        let expandedValue = try expandCharRefsInString(value)
         let saved = scanner
-        let scalars = value.unicodeScalars.map { UInt32($0.value) }
+        let scalars = expandedValue.unicodeScalars.map { UInt32($0.value) }
         scanner = Scanner(DecodedDocument(scalars: scalars, encoding: saved.encoding))
         while !scanner.atEnd {
             scanner.skipWhitespace()
@@ -875,6 +879,55 @@ struct DTDParser {
             }
         }
         scanner = saved
+    }
+
+    /// Expand numeric character references (`&#NN;` and `&#xNN;`) in a
+    /// string. Named entity references are left as-is (they are resolved
+    /// elsewhere). A reference to a non-Char value is rejected.
+    private func expandCharRefsInString(_ value: String) throws -> String {
+        var result = ""
+        var i = value.startIndex
+        while i < value.endIndex {
+            guard value[i] == "&" else {
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            var j = value.index(after: i)
+            guard j < value.endIndex, value[j] == "#" else {
+                // Not a character reference; leave it as-is.
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            j = value.index(after: j)
+            var hex = false
+            if j < value.endIndex, value[j] == "x" || value[j] == "X" {
+                hex = true
+                j = value.index(after: j)
+            }
+            let digitStart = j
+            while j < value.endIndex, value[j].isNumber || (hex && "abcdefABCDEF".contains(value[j])) {
+                j = value.index(after: j)
+            }
+            guard j < value.endIndex, value[j] == ";", j > digitStart else {
+                // Unterminated or empty; leave the '&' as-is.
+                result.append(value[i])
+                i = value.index(after: i)
+                continue
+            }
+            let digits = String(value[digitStart..<j])
+            guard let scalarValue = UInt32(digits, radix: hex ? 16 : 10),
+                  let scalar = Unicode.Scalar(scalarValue),
+                  Productions.isChar(scalarValue) else {
+                throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "invalid character reference in parameter entity value")
+            }
+            result.unicodeScalars.append(scalar)
+            i = value.index(after: j)
+        }
+        return result
     }
 
     // MARK: - Helpers

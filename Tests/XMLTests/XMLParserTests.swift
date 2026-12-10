@@ -629,6 +629,14 @@ struct DoctypeInternalSubsetTests {
         #expect(count == 2)
     }
 
+    @Test func peValueCharRefsExpandedOnReference() throws {
+        // Numeric character references in a parameter entity's value are
+        // expanded when the PE is referenced (XML §4.5.1), before the value
+        // is parsed as markup declarations.
+        let xml = "<!DOCTYPE doc [\n<!ENTITY % zz '&#60;!ENTITY tricky \"error-prone\" >' >\n%zz;\n]>\n<doc/>"
+        #expect(try events(xml).count == 2)
+    }
+
     @Test func externalPEEntityValueWithPEReferenceParses() throws {
         // An external parameter entity may declare an entity whose value
         // contains a PEReference (§2.8 applies to the internal subset, not

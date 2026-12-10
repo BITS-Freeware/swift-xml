@@ -47,6 +47,5 @@ rmt-ns10-012: M3: DTD validation not fully implemented
 rmt-ns10-043: M3: DTD validity not yet validated
 rmt-ns10-044: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
-v-pe02: M2/M3: not yet parsed
 valid-not-sa-023: M2/M3: not yet parsed
 x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed
