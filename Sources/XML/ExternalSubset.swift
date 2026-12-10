@@ -471,6 +471,12 @@ struct ExternalSubsetParser {
                 }
                 defaultKind = kind
                 scanner.skipWhitespace()
+                // [60] DefaultDecl ::= '#REQUIRED' | '#IMPLIED' | ((#FIXED S?
+                // AttValue) | AttValue). SGML's #CURRENT and #CONREF are not
+                // allowed (attlist08/attlist09).
+                guard kind == "REQUIRED" || kind == "IMPLIED" || kind == "FIXED" else {
+                    throw err(.badExternalEntity, "invalid attribute default keyword #\(kind)")
+                }
                 if kind == "FIXED" {
                     defaultValue = try readQuotedString()
                 }

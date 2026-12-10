@@ -727,6 +727,15 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(xml).count == 2)
     }
 
+    @Test func sgmlAttributeDefaultsAreRejected() throws {
+        // [60] DefaultDecl allows only #REQUIRED, #IMPLIED and #FIXED;
+        // SGML's #CURRENT and #CONREF are not-wf (attlist08/attlist09).
+        let xml8 = "<!DOCTYPE root [\n<!ELEMENT root EMPTY>\n<!ATTLIST root language CDATA #CURRENT>\n]>\n<root/>"
+        #expect(throws: XMLParserError.self) { try events(xml8) }
+        let xml9 = "<!DOCTYPE root [\n<!ELEMENT root EMPTY>\n<!ATTLIST root language CDATA #CONREF>\n]>\n<root/>"
+        #expect(throws: XMLParserError.self) { try events(xml9) }
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves
