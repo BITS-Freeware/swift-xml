@@ -141,6 +141,23 @@ struct ParserCommentPItests {
         ])
     }
 
+    @Test func piTargetWithColonRejectedWhenNamespaceAware() throws {
+        // The PI-target colon rule is a namespace well-formedness rule; it
+        // applies when namespace processing does (the default).
+        #expect(throws: XMLParserError.self) { try events("<?a:b data?><a/>") }
+    }
+
+    @Test func piTargetWithColonAllowedWhenNotNamespaceAware() throws {
+        // When namespace processing does not apply, a colon is a legal
+        // NameChar and the PI target is a plain Name.
+        var config = XMLParserConfig()
+        config.namespaceAware = false
+        let p = try XMLParser(bytes: Array("<?a:b data?><a/>".utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 3) // PI, elementStart, elementEnd
+    }
+
     @Test func questionMarkInTextIsAllowed() throws {
         // A bare '?' in text content is legal; only "<?" starts a PI.
         let ev = try events("<a>why? ok</a>")

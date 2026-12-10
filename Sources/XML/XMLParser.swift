@@ -527,7 +527,9 @@ public final class XMLParser {
     }
 
     private func readPI() throws -> XMLEvent {
-        let (target, text) = try scanner.readPI()
+        // The PI-target colon rule is a namespace well-formedness rule; it
+        // applies only when namespace processing does (NAMESPACE='yes').
+        let (target, text) = try scanner.readPI(allowPIColon: !config.namespaceAware)
         return .processingInstruction(target: target, text: text)
     }
 

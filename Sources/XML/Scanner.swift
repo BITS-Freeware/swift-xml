@@ -253,7 +253,7 @@ public struct Scanner {
 
     /// Read a processing instruction and return its target and data.
     /// The scanner must be positioned at the `<?` of the PI.
-    public mutating func readPI() throws -> (target: String, text: String) {
+    public mutating func readPI(allowPIColon: Bool = false) throws -> (target: String, text: String) {
         guard matches([0x3C, 0x3F]) else {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "expected <?")
@@ -276,7 +276,10 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "PI target is not a legal Name")
         }
         // A PI target must not contain a colon (Namespaces in XML 1.0).
-        if target.contains(":") {
+        // The colon rule is a namespace well-formedness rule; when namespace
+        // processing does not apply (NAMESPACE='no' cases), a colon is a
+        // legal NameChar and the target is a plain Name.
+        if target.contains(":") && allowPIColon == false {
             throw XMLParserError(code: .badName, line: line, column: column,
                                   byteOffset: byteOffset, message: "PI target must not contain a colon")
         }
