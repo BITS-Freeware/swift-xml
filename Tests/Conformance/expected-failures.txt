@@ -1,7 +1,6 @@
 attlist08: M3: DTD validation not fully implemented
 attlist09: M3: DTD validation not fully implemented
 ibm-not-wf-P41-ibm41n11.xml: M3: DTD validation not fully implemented
-ibm-not-wf-P41-ibm41n13.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P41-ibm41n14.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 ibm-not-wf-P53-ibm53n01.xml: M3: DTD validation not fully implemented
@@ -9,7 +8,6 @@ ibm-not-wf-P53-ibm53n06.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P60-ibm60n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P60-ibm60n02.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P60-ibm60n05.xml: M3: DTD validation not fully implemented
-ibm-not-wf-P60-ibm60n07.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P68-ibm68n08.xml: M2/M3: external entity file missing from the suite tree
 ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented

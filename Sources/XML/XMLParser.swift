@@ -477,7 +477,7 @@ public final class XMLParser {
                                       byteOffset: scanner.byteOffset, message: "< not allowed in attribute value")
             }
             if c == 0x26 { // '&'
-                let resolved = try readEntityOrCharRefValue()
+                let resolved = try readEntityOrCharRefValue(inAttribute: true)
                 for v in resolved { value.unicodeScalars.append(xmlScalar(v)) }
                 continue
             }
@@ -596,8 +596,11 @@ public final class XMLParser {
     /// Read an entity or character reference in a text or attribute context.
     /// Returns the resolved characters. Predefined entities and character
     /// references are resolved; any other entity reference is an error
-    /// (undefined without a DTD).
-    private func readEntityOrCharRefValue() throws -> [UInt32] {
+    /// (undefined without a DTD). When `inAttribute` is set, WFC: No < in
+    /// Attribute Values applies to the resolved text of an entity reference
+    /// (a character reference such as `&lt;` is exempt — the WFC is about the
+    /// entity's replacement text, not a reference in the source).
+    private func readEntityOrCharRefValue(inAttribute: Bool = false) throws -> [UInt32] {
         guard scanner.peek() == 0x26 else {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected &")
@@ -619,7 +622,17 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
         scanner.advance() // consume ';'
+        // The five predefined entities are character references in disguise;
+        // their resolved text is exempt from WFC: No < in Attribute Values
+        // (valid-sa-040 uses `&lt;` directly). Only a DTD-declared entity's
+        // replacement text is checked.
+        let isPredefined = ["lt", "gt", "amp", "apos", "quot"].contains(name)
         let value = try resolveNamedEntity(name)
+        if inAttribute, !isPredefined, value.contains("<") {
+            throw XMLParserError(code: .badChar, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "< not allowed in attribute value")
+        }
         return value.unicodeScalars.map { $0.value }
     }
 

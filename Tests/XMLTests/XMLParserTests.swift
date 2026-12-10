@@ -697,6 +697,22 @@ struct DoctypeInternalSubsetTests {
         ])
     }
 
+    @Test func entityWithLessThanInAttributeValueIsRejected() throws {
+        // WFC: No < in Attribute Values. A DTD-declared entity whose
+        // replacement text contains '<' is not well-formed when referenced
+        // in an attribute value (ibm-not-wf-P41-ibm41n13).
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc ANY>\n<!ENTITY withlt \"have <lessthan> inside\">\n]>\n<doc a1=\"&withlt;\"/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
+    @Test func predefinedEntityLessThanInAttributeValueIsAllowed() throws {
+        // The five predefined entities are character references in disguise;
+        // their resolved text is exempt from WFC: No < in Attribute Values
+        // (valid-sa-040).
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc (#PCDATA)>\n<!ATTLIST doc a1 CDATA #IMPLIED>\n]>\n<doc a1=\"&lt;\"/>"
+        #expect(try events(xml).count == 2)
+    }
+
     @Test func firstEntityDeclarationIsBinding() throws {
         // The first declaration of an entity is binding; a redeclaration of
         // the same kind is ignored (valid-sa-086). The empty entity resolves
