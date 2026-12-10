@@ -25,42 +25,15 @@ valid-ext-sa-008: M2/M3: not yet parsed
 pr-xml-little: M2/M3: not yet parsed
 pr-xml-utf-16: M2/M3: not yet parsed
 pr-xml-utf-8: M2/M3: not yet parsed
-weekly-little: M2/M3: not yet parsed
-weekly-utf-16: M2/M3: not yet parsed
-weekly-utf-8: M2/M3: not yet parsed
-pe01: M2/M3: not yet parsed
 ext01: M2/M3: not yet parsed
-not-sa01: M2/M3: not yet parsed
-not-sa02: M2/M3: not yet parsed
-not-sa03: M2/M3: not yet parsed
 not-sa04: M2/M3: not yet parsed
 notation01: M2/M3: not yet parsed
 sa02: M2/M3: not yet parsed
-sa03: M2/M3: not yet parsed
 sa04: M2/M3: not yet parsed
-sa05: M2/M3: not yet parsed
 v-sgml01: M2/M3: not yet parsed
 v-pe00: M2/M3: not yet parsed
-v-pe03: M2/M3: not yet parsed
 v-pe02: M2/M3: not yet parsed
 inv-dtd02: M2/M3: not yet parsed
-id01: M2/M3: not yet parsed
-id02: M2/M3: not yet parsed
-id03: M2/M3: not yet parsed
-inv-not-sa01: M2/M3: not yet parsed
-inv-not-sa02: M2/M3: not yet parsed
-inv-not-sa04: M2/M3: not yet parsed
-inv-not-sa05: M2/M3: not yet parsed
-inv-not-sa06: M2/M3: not yet parsed
-inv-not-sa07: M2/M3: not yet parsed
-inv-not-sa08: M2/M3: not yet parsed
-inv-not-sa09: M2/M3: not yet parsed
-inv-not-sa10: M2/M3: not yet parsed
-inv-not-sa11: M2/M3: not yet parsed
-inv-not-sa12: M2/M3: not yet parsed
-inv-not-sa13: M2/M3: not yet parsed
-inv-not-sa14: M2/M3: not yet parsed
-root: M2/M3: not yet parsed
 attr02: M2/M3: not yet parsed
 attr03: M2/M3: not yet parsed
 attr04: M2/M3: not yet parsed
@@ -73,33 +46,22 @@ o-p07pass1: M2/M3: not yet parsed
 o-p09pass1: M2/M3: not yet parsed
 o-p12pass1: M2/M3: not yet parsed
 o-p29pass1: M2/M3: not yet parsed
-o-p47pass1: M2/M3: not yet parsed
 o-p54pass1: M2/M3: not yet parsed
 o-p57pass1: M2/M3: not yet parsed
 o-p58pass1: M2/M3: not yet parsed
 o-p59pass1: M2/M3: not yet parsed
 o-p69pass1: M2/M3: not yet parsed
-o-p71pass1: M2/M3: not yet parsed
-o-p72pass1: M2/M3: not yet parsed
 o-p73pass1: M2/M3: not yet parsed
 o-p76pass1: M2/M3: not yet parsed
-o-p75pass1: M2/M3: not yet parsed
 o-e2: M2/M3: not yet parsed
 ibm-invalid-P32-ibm32i04.xml: M2/M3: not yet parsed
-ibm-invalid-P39-ibm39i01.xml: M2/M3: not yet parsed
-ibm-invalid-P39-ibm39i02.xml: M2/M3: not yet parsed
-ibm-invalid-P39-ibm39i03.xml: M2/M3: not yet parsed
-ibm-invalid-P39-ibm39i04.xml: M2/M3: not yet parsed
 ibm-invalid-P41-ibm41i01.xml: M2/M3: not yet parsed
 ibm-invalid-P41-ibm41i02.xml: M2/M3: not yet parsed
 ibm-invalid-P45-ibm45i01.xml: M2/M3: not yet parsed
-ibm-invalid-P49-ibm49i01.xml: M2/M3: not yet parsed
 ibm-invalid-P50-ibm50i01.xml: M2/M3: not yet parsed
-ibm-invalid-P51-ibm51i01.xml: M2/M3: not yet parsed
 ibm-invalid-P51-ibm51i03.xml: M2/M3: not yet parsed
 ibm-invalid-P56-ibm56i11.xml: M2/M3: not yet parsed
 ibm-invalid-P56-ibm56i12.xml: M2/M3: not yet parsed
-ibm-invalid-P56-ibm56i13.xml: M2/M3: not yet parsed
 ibm-invalid-P56-ibm56i14.xml: M2/M3: not yet parsed
 ibm-invalid-P56-ibm56i15.xml: M2/M3: not yet parsed
 ibm-invalid-P58-ibm58i01.xml: M2/M3: not yet parsed
@@ -109,17 +71,9 @@ ibm-invalid-P60-ibm60i03.xml: M2/M3: not yet parsed
 ibm-invalid-P76-ibm76i01.xml: M2/M3: not yet parsed
 ibm-valid-P09-ibm09v03.xml: M2/M3: not yet parsed
 ibm-valid-P09-ibm09v05.xml: M2/M3: not yet parsed
-ibm-valid-P32-ibm32v04.xml: M2/M3: not yet parsed
-ibm-valid-P39-ibm39v01.xml: M2/M3: not yet parsed
 ibm-valid-P40-ibm40v01.xml: M2/M3: not yet parsed
 ibm-valid-P41-ibm41v01.xml: M2/M3: not yet parsed
-ibm-valid-P42-ibm42v01.xml: M2/M3: not yet parsed
-ibm-valid-P43-ibm43v01.xml: M2/M3: not yet parsed
-ibm-valid-P44-ibm44v01.xml: M2/M3: not yet parsed
-ibm-valid-P45-ibm45v01.xml: M2/M3: not yet parsed
 ibm-valid-P47-ibm47v01.xml: M2/M3: not yet parsed
-ibm-valid-P49-ibm49v01.xml: M2/M3: not yet parsed
-ibm-valid-P50-ibm50v01.xml: M2/M3: not yet parsed
 ibm-valid-P51-ibm51v01.xml: M2/M3: not yet parsed
 ibm-valid-P51-ibm51v02.xml: M2/M3: not yet parsed
 ibm-valid-P52-ibm52v01.xml: M2/M3: not yet parsed
@@ -137,7 +91,6 @@ ibm-valid-P63-ibm63v02.xml: M2/M3: not yet parsed
 ibm-valid-P63-ibm63v03.xml: M2/M3: not yet parsed
 ibm-valid-P63-ibm63v04.xml: M2/M3: not yet parsed
 ibm-valid-P63-ibm63v05.xml: M2/M3: not yet parsed
-ibm-valid-P68-ibm68v01.xml: M2/M3: not yet parsed
 ibm-valid-P68-ibm68v02.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v02.xml: M2/M3: not yet parsed
@@ -162,7 +115,6 @@ rmt-e3e-06h: M2/M3: not yet parsed
 rmt-e3e-06i: M2/M3: not yet parsed
 rmt-e3e-13: M2/M3: not yet parsed
 x-ibm-1-0.5-valid-P05-ibm05v02.xml: M2/M3: not yet parsed
-ibm-not-wf-P32-ibm32n09.xml: M3: DTD validity not yet validated
 ibm-not-wf-P52-ibm52n02.xml: M3: DTD validity not yet validated
 not-wf-sa-074: M3: DTD validity not yet validated
 not-wf-sa-090: M3: DTD validity not yet validated
@@ -176,8 +128,6 @@ not-wf-sa-120: M3: DTD validity not yet validated
 not-wf-sa-153: M3: DTD validity not yet validated
 not-wf-sa-182: M3: DTD validity not yet validated
 o-p11pass1: M3: DTD validity not yet validated
-o-p51fail6: M3: DTD validity not yet validated
-o-p51fail7: M3: DTD validity not yet validated
 o-p71fail4: M3: DTD validity not yet validated
 o-p72fail2: M3: DTD validity not yet validated
 o-p75fail1: M3: DTD validity not yet validated
@@ -205,7 +155,6 @@ uri01: M3: DTD validity not yet validated
   ibm-not-wf-P60-ibm60n05.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P60-ibm60n07.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
-  ibm-not-wf-P68-ibm68n06.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P71-ibm71n01.xml: M3: DTD validation not fully implemented
   ibm-not-wf-P75-ibm75n05.xml: M3: DTD validation not fully implemented
   rmt-ns10-005: M3: DTD validation not fully implemented

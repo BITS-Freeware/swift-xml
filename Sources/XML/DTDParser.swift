@@ -334,6 +334,8 @@ struct DTDParser {
                                       byteOffset: scanner.byteOffset, message: "invalid content model")
             }
         }
+        // Production [46] `contentSpec S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else { // '>'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected > in ELEMENT declaration")
@@ -525,6 +527,8 @@ struct DTDParser {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected entity value or SYSTEM/PUBLIC")
         }
+        // Production [70] `... S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else { // '>'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected > in ENTITY declaration")
@@ -553,6 +557,8 @@ struct DTDParser {
             scanner.skipWhitespace()
             systemId = try readQuotedString()
         }
+        // Production [83] `... S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else { // '>'
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected > in NOTATION declaration")

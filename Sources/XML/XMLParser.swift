@@ -60,6 +60,14 @@ public final class XMLParser {
     /// no XML declaration is present (the default). Used to validate that an
     /// external entity's text declaration declares the same version.
     private var docVersion = "1.0"
+    /// The `standalone` pseudo-attribute from the XML declaration, or `nil` if
+    /// absent. When `"yes"`, the document must be self-contained: no entity
+    /// declared in the external subset may be referenced (No External Entity
+    /// References WFC, §3.1).
+    private var standalone: String?
+    /// Names of general entities declared in the external subset. A document
+    /// with `standalone="yes"` must not reference any of these.
+    private var externalEntityNames: Set<String> = []
     /// Saved input contexts for spliced external general entities. When an
     /// external parsed entity is referenced in content, its content is parsed
     /// in place; the current scanner is pushed here and restored when the
@@ -136,7 +144,9 @@ public final class XMLParser {
         if scanner.matches([0x3C, 0x3F, 0x78, 0x6D, 0x6C]) {
             let after = scanner.peekAt(5)
             if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
-                docVersion = try scanner.readXMLDecl()
+                let decl = try scanner.readXMLDeclFull()
+                docVersion = decl.version
+                standalone = decl.standalone
             }
         }
     }
@@ -224,6 +234,11 @@ public final class XMLParser {
         let subScanner = Scanner(doc)
         var subParser = ExternalSubsetParser(scanner: subScanner, initialDTD: dtd)
         let subDTD = try subParser.parse()
+        // Record the general entities declared in the external subset: those
+        // present after the merge but absent from the internal subset. A
+        // standalone="yes" document must not reference any of these.
+        let internalNames = Set(dtd.entities.keys)
+        externalEntityNames = Set(subDTD.entities.keys).subtracting(internalNames)
         // Merge the external subset's declarations into the internal DTD.
         return subDTD
     }
@@ -531,6 +546,14 @@ public final class XMLParser {
         case "apos": return "'"
         case "quot": return "\""
         default:
+            // No External Entity References WFC (§3.1): a standalone="yes"
+            // document must not reference an entity declared in the external
+            // subset.
+            if standalone == "yes", externalEntityNames.contains(name) {
+                throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
+                                      byteOffset: scanner.byteOffset,
+                                      message: "standalone document references external entity " + name)
+            }
             guard let decl = dtd?.entities[name],
                   case .general = decl.kind,
                   let value = decl.value else {

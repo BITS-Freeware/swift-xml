@@ -408,3 +408,84 @@ struct DoctypeInternalSubsetTests {
         ])
     }
 }
+
+/// A resolver that serves a fixed external DTD subset for a given system ID.
+private struct StubResolver: ExternalEntityResolver {
+    let externalDTD: String
+    func resolve(systemId: String, publicId: String?) throws -> [UInt8] {
+        Array(externalDTD.utf8)
+    }
+}
+
+/// Parse with an external DTD subset resolver.
+private func eventsWithExternal(_ s: String, dtd: String) throws -> [XMLEvent] {
+    var config = XMLParserConfig()
+    config.externalEntityResolver = StubResolver(externalDTD: dtd)
+    let p = try XMLParser(bytes: Array(s.utf8), config: config)
+    var out: [XMLEvent] = []
+    while let e = try p.next() { out.append(e) }
+    return out
+}
+
+/// The error code thrown when parsing with an external DTD subset, or nil.
+private func errorCodeWithExternal(_ s: String, dtd: String) -> XMLParserError.Code? {
+    do { _ = try eventsWithExternal(s, dtd: dtd); return nil }
+    catch let e as XMLParserError { return e.code }
+    catch { return nil }
+}
+
+@Suite("XMLParser: standalone and external entities")
+struct StandaloneExternalEntityTests {
+    // No External Entity References WFC (§3.1): a standalone="yes" document
+    // must not reference an entity declared in the external subset.
+    @Test func standaloneYesRejectsExternalEntityReference() {
+        let xml = "<?xml version=\"1.0\" standalone=\"yes\"?>\n"
+            + "<!DOCTYPE root SYSTEM \"ext.dtd\">\n"
+            + "<root>&ext;</root>"
+        let dtd = "<!ENTITY ext \"external value\">"
+        #expect(errorCodeWithExternal(xml, dtd: dtd) == .badExternalEntity)
+    }
+
+    // standalone="no" permits referencing an external-subset entity.
+    @Test func standaloneNoAllowsExternalEntityReference() throws {
+        let xml = "<?xml version=\"1.0\" standalone=\"no\"?>\n"
+            + "<!DOCTYPE root SYSTEM \"ext.dtd\">\n"
+            + "<root>&ext;</root>"
+        let dtd = "<!ENTITY ext \"external value\">"
+        let ev = try eventsWithExternal(xml, dtd: dtd)
+        #expect(ev == [
+            .elementStart(name: "root", attributes: []),
+            .text("external value"),
+            .elementEnd(name: "root"),
+        ])
+    }
+
+    // No standalone attribute: external-subset entities may be referenced.
+    @Test func noStandaloneAllowsExternalEntityReference() throws {
+        let xml = "<?xml version=\"1.0\"?>\n"
+            + "<!DOCTYPE root SYSTEM \"ext.dtd\">\n"
+            + "<root>&ext;</root>"
+        let dtd = "<!ENTITY ext \"external value\">"
+        let ev = try eventsWithExternal(xml, dtd: dtd)
+        #expect(ev == [
+            .elementStart(name: "root", attributes: []),
+            .text("external value"),
+            .elementEnd(name: "root"),
+        ])
+    }
+
+    // An entity declared in the internal subset is not an external entity, so
+    // standalone="yes" still permits it.
+    @Test func standaloneYesAllowsInternalEntityReference() throws {
+        let xml = "<?xml version=\"1.0\" standalone=\"yes\"?>\n"
+            + "<!DOCTYPE root SYSTEM \"ext.dtd\" [\n<!ENTITY int \"internal value\">\n]>\n"
+            + "<root>&int;</root>"
+        let dtd = "<!ENTITY ext \"external value\">"
+        let ev = try eventsWithExternal(xml, dtd: dtd)
+        #expect(ev == [
+            .elementStart(name: "root", attributes: []),
+            .text("internal value"),
+            .elementEnd(name: "root"),
+        ])
+    }
+}

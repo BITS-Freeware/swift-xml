@@ -348,6 +348,8 @@ struct ExternalSubsetParser {
             }
             model = model.trimmingCharacters(in: .whitespaces)
         }
+        // Production [46] `contentSpec S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else {
             throw err(.badExternalEntity, "expected > in ELEMENT declaration")
         }
@@ -395,7 +397,7 @@ struct ExternalSubsetParser {
             }
             let attrName = try readName()
             scanner.skipWhitespace()
-            let type = try readName()
+            let type = try readAttType()
             scanner.skipWhitespace()
             var defaultKind = ""
             var defaultValue: String? = nil
@@ -416,10 +418,53 @@ struct ExternalSubsetParser {
                 defaultValue = try readQuotedString()
                 defaultKind = "default"
             }
+            if let dv = defaultValue {
+                try validateAttributeDefaultEntities(dv, dtd: dtd)
+            }
             attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))
         }
         dtd.attributes[elementName] = attrs
+    }
+
+    /// Entity Declared WFC (§4.1): a general entity reference in an attribute
+    /// default value must be declared in or before the point where the
+    /// attribute is declared. Numeric character references and the five
+    /// predefined entities are always allowed. Parameter entities are expanded
+    /// by the parser before the default is read, so only general entity
+    /// references appear here.
+    private func validateAttributeDefaultEntities(_ value: String, dtd: DTD) throws {
+        var i = value.startIndex
+        while i < value.endIndex {
+            if value[i] != "&" { i = value.index(after: i); continue }
+            var j = value.index(after: i)
+            var ref = ""
+            if j < value.endIndex && value[j] == "#" {
+                // Numeric character reference: allow (syntax checked elsewhere).
+                while j < value.endIndex && value[j] != ";" { j = value.index(after: j) }
+                if j >= value.endIndex {
+                    throw err(.badExternalEntity, "unterminated character reference in attribute default")
+                }
+                i = value.index(after: j)
+                continue
+            }
+            while j < value.endIndex && value[j] != ";" {
+                ref.append(String(value[j]))
+                j = value.index(after: j)
+            }
+            if j >= value.endIndex {
+                throw err(.badExternalEntity, "unterminated entity reference in attribute default")
+            }
+            if ref == "lt" || ref == "gt" || ref == "amp" || ref == "apos" || ref == "quot" {
+                i = value.index(after: j)
+                continue
+            }
+            guard let decl = dtd.entities[ref], decl.kind == .general, decl.value != nil else {
+                throw err(.badExternalEntity,
+                          "attribute default references entity '\(ref)' that is not declared before this ATTLIST")
+            }
+            i = value.index(after: j)
+        }
     }
 
     private mutating func parseEntityDecl(_ dtd: inout DTD) throws {
@@ -435,9 +480,34 @@ struct ExternalSubsetParser {
         scanner.skipWhitespace()
         if let q = scanner.peek(), q == 0x22 || q == 0x27 {
             let value = try readQuotedString()
-            // EntityValue: `%` and `&` are not allowed.
-            if value.contains("%") || value.contains("&") {
-                throw err(.badExternalEntity, "entity value must not contain % or &")
+            // EntityValue (§4.5): `&` is allowed only as an entity
+            // reference (named or numeric); bare `&` is not well-formed.
+            // `%` is rejected (matching the internal-subset parser).
+            if value.contains("%") {
+                throw err(.badExternalEntity, "entity value must not contain %")
+            }
+            var i = value.startIndex
+            while i < value.endIndex {
+                if value[i] == "&" {
+                    let rest = value[value.index(after: i)...]
+                    if rest.hasPrefix("#") {
+                        var j = value.index(after: i)
+                        j = value.index(after: j) // skip '#'
+                        if rest.hasPrefix("#x") { j = value.index(after: j) }
+                        while j < value.endIndex && (value[j].isNumber || "abcdefABCDEF".contains(value[j])) { j = value.index(after: j) }
+                        if j >= value.endIndex || value[j] != ";" {
+                            throw err(.badExternalEntity, "bare '&' in entity value")
+                        }
+                        i = value.index(after: j)
+                    } else {
+                        var j = value.index(after: i)
+                        while j < value.endIndex, !value[j].isWhitespace && value[j] != ";" { j = value.index(after: j) }
+                        if j >= value.endIndex || value[j] != ";" {
+                            throw err(.badExternalEntity, "bare '&' in entity value")
+                        }
+                        i = value.index(after: j)
+                    }
+                } else { i = value.index(after: i) }
             }
             let kind: EntityDecl.Kind = isParameter ? .parameter : .general
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: value, systemId: nil, publicId: nil)
@@ -457,6 +527,14 @@ struct ExternalSubsetParser {
             dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil, systemId: systemId, publicId: publicId)
         } else {
             throw err(.badExternalEntity, "expected entity value or SYSTEM/PUBLIC")
+        }
+        // Optional `NDATA notation` clause (unparsed external entities).
+        scanner.skipWhitespace()
+        if scanner.matches([0x4E, 0x44, 0x41, 0x54, 0x41]) { // NDATA
+            scanner.consume(5)
+            scanner.skipWhitespace()
+            _ = try readName() // notation name
+            scanner.skipWhitespace()
         }
         guard scanner.peek() == 0x3E else {
             throw err(.badExternalEntity, "expected > in ENTITY declaration")
@@ -482,6 +560,8 @@ struct ExternalSubsetParser {
             scanner.skipWhitespace()
             systemId = try readQuotedString()
         }
+        // Production [83] `... S? '>'`: whitespace may precede '>'.
+        scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else {
             throw err(.badExternalEntity, "expected > in NOTATION declaration")
         }
@@ -550,6 +630,55 @@ struct ExternalSubsetParser {
             throw err(.badExternalEntity, "empty name in external subset")
         }
         return name
+    }
+
+    /// Read an attribute type ([56] attspec): either `NOTATION (list)`,
+    /// `(list)`, or a single Name (CDATA, ID, IDREF, ENTITY, NMTOKEN,
+    /// NMTOKENS, IDREFS, ENTITIES, NOTATION). Returns the type text.
+    private mutating func readAttType() throws -> String {
+        // NOTATION (list)
+        if scanner.matches([0x4E, 0x4F, 0x54, 0x41, 0x54, 0x49, 0x4F, 0x4E]) { // NOTATION
+            var type = "NOTATION"
+            scanner.consume(8)
+            scanner.skipWhitespace()
+            type.append(" ")
+            type.append(try readAttList())
+            return type
+        }
+        // (list)
+        if scanner.peek() == 0x28 { // '('
+            return try readAttList()
+        }
+        // A single Name.
+        return try readName()
+    }
+
+    /// Read an enumerated attribute-type list `(name | name | ...)`. The
+    /// scanner is at the '('. Returns the text including the parentheses.
+    private mutating func readAttList() throws -> String {
+        guard scanner.peek() == 0x28 else {
+            throw err(.badExternalEntity, "expected ( in attribute type list")
+        }
+        var list = "("
+        scanner.advance()
+        var depth = 1
+        while let c = scanner.peek() {
+            if c == 0x28 { depth += 1 }
+            else if c == 0x29 {
+                depth -= 1
+                if depth == 0 {
+                    list.unicodeScalars.append(xmlScalar(c))
+                    scanner.advance()
+                    break
+                }
+            }
+            list.unicodeScalars.append(xmlScalar(c))
+            scanner.advance()
+        }
+        guard depth == 0 else {
+            throw err(.badExternalEntity, "unterminated attribute type list")
+        }
+        return list
     }
 
     private mutating func readQuotedString() throws -> String {

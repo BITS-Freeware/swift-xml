@@ -18,6 +18,9 @@ enum ContentModelValidator {
         let firstAtom: Kind?
         let allPipeConnector: Bool
         let nestedPCDATA: Bool
+        // A content particle (Name with an operator) or a parenthesized group
+        // appearing at the top level. Mixed content forbids these (WFC [51]).
+        let topLevelParticle: Bool
     }
 
     static func validate(_ model: String) -> String? {
@@ -40,9 +43,14 @@ enum ContentModelValidator {
             return nil
         }
         if p.hasPCDATA && p.hasOther {
-            // Mixed content: #PCDATA must come first, all connectors '|', outer op '*'.
+            // Mixed content: #PCDATA must come first, all connectors '|',
+            // outer op '*', and no content particles or parenthesized groups
+            // (WFC: Mixed Content is #PCDATA and Names only).
             if p.firstAtom != .pdata { return "first atom must be #PCDATA" }
             if !p.allPipeConnector { return "mixed connectors are used" }
+            if p.topLevelParticle {
+                return "mixed content may not contain content particles or parenthesized names"
+            }
             if outerOp != nil && outerOp != .star {
                 return "mixed content must be defined as zero or more"
             }
@@ -96,8 +104,9 @@ enum ContentModelValidator {
 
     private static func parseGroup(_ toks: [Token], pos: inout Int, depth: Int) -> Parsed {
         guard pos < toks.count, toks[pos].kind == .open else {
-            return Parsed(error: "content model must start with '('", hasPCDATA: false, hasOther: false,
-                          outerOp: nil, firstAtom: nil, allPipeConnector: true, nestedPCDATA: false)
+            return Parsed(error: "content model must start with '('" , hasPCDATA: false, hasOther: false,
+                          outerOp: nil, firstAtom: nil, allPipeConnector: true, nestedPCDATA: false,
+                          topLevelParticle: false)
         }
         pos += 1
         var hasPCDATA = false
@@ -109,26 +118,31 @@ enum ContentModelValidator {
         var outerOp: Kind? = nil
         var firstAtom: Kind? = nil
         var nestedPCDATA = false
+        var topLevelParticle = false
+        var lastAtomWasName = false
         while pos < toks.count {
             let t = toks[pos].kind
             switch t {
             case .close:
                 if expectAtom {
                     return Parsed(error: "dangling connector or empty content model", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
                 pos += 1
                 return Parsed(error: nil, hasPCDATA: hasPCDATA, hasOther: hasOther,
                               outerOp: outerOp, firstAtom: firstAtom, allPipeConnector: commaSeen && pipeSeen ? false : true,
-                              nestedPCDATA: nestedPCDATA)
+                              nestedPCDATA: nestedPCDATA, topLevelParticle: topLevelParticle)
             case .comma, .pipe:
                 if expectAtom {
                     return Parsed(error: "operator after operator", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
                 if let f = firstConnector, f != t {
                     return Parsed(error: "mixed connectors are used", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: false, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: false, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
                 firstConnector = t
                 if t == .comma { commaSeen = true } else { pipeSeen = true }
@@ -137,45 +151,56 @@ enum ContentModelValidator {
             case .open:
                 if !expectAtom {
                     return Parsed(error: "expected connector or ')'", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
+                if depth == 0 { topLevelParticle = true }
                 let p = parseGroup(toks, pos: &pos, depth: depth + 1)
-                if let err = p.error { return Parsed(error: err, hasPCDATA: hasPCDATA, hasOther: hasOther, outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA) }
+                if let err = p.error { return Parsed(error: err, hasPCDATA: hasPCDATA, hasOther: hasOther, outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA, topLevelParticle: topLevelParticle) }
                 if p.nestedPCDATA || p.hasPCDATA { nestedPCDATA = true }
-                if p.hasPCDATA { return Parsed(error: "#PCDATA cannot be nested in a group", hasPCDATA: hasPCDATA, hasOther: hasOther, outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA) }
+                if p.hasPCDATA { return Parsed(error: "#PCDATA cannot be nested in a group", hasPCDATA: hasPCDATA, hasOther: hasOther, outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA, topLevelParticle: topLevelParticle) }
                 hasOther = true
                 if firstAtom == nil { firstAtom = .open }
+                lastAtomWasName = false
                 expectAtom = false
             case .pdata:
                 if !expectAtom {
                     return Parsed(error: "expected connector or ')'", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
                 hasPCDATA = true
                 if firstAtom == nil { firstAtom = .pdata }
+                lastAtomWasName = false
                 pos += 1
                 expectAtom = false
             case .name:
                 if !expectAtom {
                     return Parsed(error: "expected connector or ')'", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
                 hasOther = true
                 if firstAtom == nil { firstAtom = .name }
+                lastAtomWasName = true
                 pos += 1
                 expectAtom = false
             case .star, .plus, .question:
                 if expectAtom {
                     return Parsed(error: "operator after operator", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                                  outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                                  topLevelParticle: topLevelParticle)
                 }
+                if depth == 0 && lastAtomWasName { topLevelParticle = true }
                 outerOp = t
+                lastAtomWasName = false
                 pos += 1
                 expectAtom = false
             }
         }
         return Parsed(error: "unterminated content model", hasPCDATA: hasPCDATA, hasOther: hasOther,
-                      outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA)
+                      outerOp: nil, firstAtom: firstAtom, allPipeConnector: true, nestedPCDATA: nestedPCDATA,
+                      topLevelParticle: topLevelParticle)
     }
 
     // MARK: - Name validation

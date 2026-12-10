@@ -387,6 +387,12 @@ public struct Scanner {
     /// Returns the declared version (e.g. `"1.0"`).
     @discardableResult
     public mutating func readXMLDecl() throws -> String {
+        try readDecl(allowStandalone: true).version
+    }
+
+    /// Read the XML declaration and return both the declared version and the
+    /// `standalone` pseudo-attribute value (`"yes"`/`"no"`, or `nil` if absent).
+    public mutating func readXMLDeclFull() throws -> (version: String, standalone: String?) {
         try readDecl(allowStandalone: true)
     }
 
@@ -396,14 +402,14 @@ public struct Scanner {
     /// Returns the declared version (e.g. `"1.0"`).
     @discardableResult
     public mutating func readTextDecl() throws -> String {
-        try readDecl(allowStandalone: false)
+        try readDecl(allowStandalone: false).version
     }
 
     /// Shared parser for the XML declaration and the text declaration.
     /// `allowStandalone` controls whether the `standalone` pseudo-attribute is
     /// permitted (XML declaration: yes; text declaration: no). Returns the
     /// declared version.
-    private mutating func readDecl(allowStandalone: Bool) throws -> String {
+    private mutating func readDecl(allowStandalone: Bool) throws -> (version: String, standalone: String?) {
         let open: [UInt32] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C]
         guard matches(open) else {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
@@ -420,6 +426,7 @@ public struct Scanner {
         var state = 0
         var first = true
         var version = ""
+        var standalone: String? = nil
         while true {
             if matches([0x3F, 0x3E]) {
                 consume(2)
@@ -505,6 +512,7 @@ public struct Scanner {
                     throw XMLParserError(code: .badName, line: line, column: column,
                                           byteOffset: byteOffset, message: "standalone must be yes or no")
                 }
+                standalone = value
                 state = 3
             default:
                 throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
@@ -515,7 +523,7 @@ public struct Scanner {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "version required in XML declaration")
         }
-        return version
+        return (version, standalone)
     }
 
     /// A VersionNum: `Major.Minor` where Major is `1` and Minor is a digit.
