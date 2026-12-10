@@ -35,6 +35,10 @@ public struct XMLParserConfig {
     /// white space is significant), so the conformance harness sets this for
     /// canonical comparisons. Default `false`.
     public var preserveWhitespace: Bool
+    /// Experimental: use the unified DTD reader (decision 0012) for the
+    /// internal and external subsets. Default `false` while the frozen
+    /// parsers are still the default path.
+    public var unifiedDTD: Bool
 
     public init(
         maxNestingDepth: Int = 1000,
@@ -44,7 +48,8 @@ public struct XMLParserConfig {
         maxEntityExpansions: Int = 1_000_000,
         namespaceAware: Bool = true,
         externalEntityResolver: (any ExternalEntityResolver)? = nil,
-        preserveWhitespace: Bool = false
+        preserveWhitespace: Bool = false,
+        unifiedDTD: Bool = false
     ) {
         self.maxNestingDepth = maxNestingDepth
         self.maxAttributes = maxAttributes
@@ -54,6 +59,7 @@ public struct XMLParserConfig {
         self.namespaceAware = namespaceAware
         self.externalEntityResolver = externalEntityResolver
         self.preserveWhitespace = preserveWhitespace
+        self.unifiedDTD = unifiedDTD
     }
 }
 
@@ -188,6 +194,28 @@ public final class XMLParser {
                                               byteOffset: scanner.byteOffset, message: "more than one DOCTYPE")
                     }
                     sawDoctype = true
+                    if config.unifiedDTD {
+                        // Unified DTD reader (decision 0012): one reader for
+                        // the internal and external subsets.
+                        var reader = DTDReader(input: DTDInput(scalars: scanner.scalars,
+                                                               encoding: scanner.encoding,
+                                                               startIndex: scanner.index,
+                                                               startLine: scanner.line,
+                                                               startColumn: scanner.column),
+                                               resolver: config.externalEntityResolver,
+                                               namespaceAware: config.namespaceAware,
+                                               isInternal: true,
+                                               docVersion: docVersion)
+                        try reader.parseDoctype()
+                        if let ref = reader.externalSubset {
+                            try parseExternalSubsetUnified(into: &reader, ref: ref)
+                        }
+                        try reader.validateSubsetDTD()
+                        dtd = reader.dtd
+                        let bottom = reader.input.bottom
+                        adoptUnifiedPosition(bottom)
+                        continue
+                    }
                     var dtdParser = DTDParser(scanner: scanner, config: config)
                     let parsedDTD = try dtdParser.parse()
                     // Hand the sub-scanner's progress back to the main scanner.
@@ -225,6 +253,48 @@ public final class XMLParser {
             }
             return .elementStart(name: tag.name, attributes: tag.attributes)
         }
+    }
+
+    // MARK: - External subset (unified reader)
+
+    /// Fetch the DOCTYPE's external subset through the resolver and read it
+    /// with the unified reader, merging its declarations into the DTD (the
+    /// external rules apply: PEs anywhere, comments, PIs, conditional
+    /// sections).
+    private func parseExternalSubsetUnified(into reader: inout DTDReader,
+                                            ref: ExternalSubsetRef) throws {
+        guard let resolver = config.externalEntityResolver else {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line,
+                                  column: scanner.column, byteOffset: scanner.byteOffset,
+                                  message: "external subset requires an externalEntityResolver")
+        }
+        let bytes: [UInt8]
+        do {
+            bytes = try resolver.resolve(systemId: ref.systemId, publicId: ref.publicId)
+        } catch {
+            throw XMLParserError(code: .badExternalEntity, line: scanner.line,
+                                  column: scanner.column, byteOffset: scanner.byteOffset,
+                                  message: "could not resolve external subset: \(error)")
+        }
+        let encoding = try Encoding.detectValidated(from: bytes)
+        let doc = try encoding.decode(bytes)
+        var sub = DTDReader(input: DTDInput(scalars: doc.scalars, encoding: encoding),
+                            resolver: resolver, namespaceAware: config.namespaceAware,
+                            isInternal: false, docVersion: docVersion)
+        sub.dtd = reader.dtd
+        try sub.readExternalSubsetBody(firstConstruct: true)
+        // Record the general entities declared in the external subset: those
+        // present after the merge but absent from the internal subset. A
+        // standalone="yes" document must not reference any of these.
+        let internalNames = Set(reader.dtd.entities.keys)
+        externalEntityNames = Set(sub.dtd.entities.keys).subtracting(internalNames)
+        reader.dtd = sub.dtd
+    }
+
+    /// Hand the unified reader's document position back to the main scanner.
+    private func adoptUnifiedPosition(_ bottom: (scalars: [UInt32], index: Int, line: Int, column: Int)) {
+        scanner.adoptPosition(scalars: bottom.scalars, index: bottom.index,
+                              line: bottom.line, column: bottom.column)
     }
 
     // MARK: - External subset

@@ -175,6 +175,17 @@ public struct Scanner {
         self.byteOffset = other.byteOffset
     }
 
+    /// Adopt an explicit position and scalar array, used by the unified DTD
+    /// reader to hand the document's progress back after reading its subsets
+    /// on the frame stack (the reader works on a copy of the scalars).
+    public mutating func adoptPosition(scalars: [UInt32], index: Int, line: Int, column: Int) {
+        self.scalars = scalars
+        self.index = index
+        self.line = line
+        self.column = column
+        self.byteOffset = 0
+    }
+
     /// Skip a comment: `<!-- ... -->`.
     /// The scanner must be positioned at the `<!` of `<!--`.
     public mutating func skipComment() throws {
