@@ -1,6 +1,5 @@
 attlist08: M3: DTD validation not fully implemented
 attlist09: M3: DTD validation not fully implemented
-ext01: M2/M3: not yet parsed
 ibm-invalid-P76-ibm76i01.xml: M2/M3: not yet parsed
 ibm-not-wf-P41-ibm41n11.xml: M3: DTD validation not fully implemented
 ibm-not-wf-P41-ibm41n13.xml: M3: DTD validation not fully implemented
@@ -21,7 +20,6 @@ ibm-valid-P68-ibm68v02.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v01.xml: M2/M3: not yet parsed
 ibm-valid-P69-ibm69v02.xml: M2/M3: not yet parsed
 ibm-valid-P70-ibm70v01.xml: M2/M3: not yet parsed
-ibm-valid-P78-ibm78v01.xml: M2/M3: not yet parsed
 invalid-not-sa-022: M2/M3: not yet parsed
 not-wf-sa-074: M3: DTD validity not yet validated
 not-wf-sa-083: M2/M3: external entity file missing from the suite tree
@@ -59,7 +57,6 @@ rmt-ns10-043: M3: DTD validity not yet validated
 rmt-ns10-044: M3: DTD validity not yet validated
 uri01: M3: DTD validity not yet validated
 v-pe02: M2/M3: not yet parsed
-valid-ext-sa-008: M2/M3: not yet parsed
 valid-not-sa-003: M3: empty external PE as ATTLIST default value not yet handled
 valid-not-sa-021: M2/M3: not yet parsed
 valid-not-sa-023: M2/M3: not yet parsed

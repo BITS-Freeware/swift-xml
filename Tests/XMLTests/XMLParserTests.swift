@@ -594,6 +594,28 @@ struct DoctypeInternalSubsetTests {
         #expect(count == 2)
     }
 
+    @Test func textDeclarationWithoutVersionParses() throws {
+        // The W3C conformance suite accepts a text declaration without a
+        // version (e.g. `<?xml encoding="UTF-8"?>`) in an external entity.
+        let xml = "<!DOCTYPE doc SYSTEM \"doc.dtd\">\n<doc>&e;</doc>"
+        let dtd = "<!ELEMENT doc (#PCDATA)>\n<!ENTITY e SYSTEM \"e.ent\">\n"
+        var config = XMLParserConfig()
+        config.externalEntityResolver = MultiResolver(files: [
+            "doc.dtd": Array(dtd.utf8),
+            "e.ent": Array("<?xml encoding=\"UTF-8\"?>content".utf8),
+        ])
+        let p = try XMLParser(bytes: Array(xml.utf8), config: config)
+        var count = 0
+        while try p.next() != nil { count += 1 }
+        #expect(count == 3) // elementStart, text, elementEnd
+    }
+
+    @Test func xmlDeclarationWithoutVersionIsRejected() throws {
+        // The version IS required in the document's XML declaration.
+        let xml = "<?xml encoding=\"UTF-8\"?><doc/>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func peExpansionAtAttributeNamePositionParses() throws {
         // [30] decldecl allows %name; where a Name is expected; the
         // expansion must be a single valid Name.

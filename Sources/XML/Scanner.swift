@@ -468,6 +468,7 @@ public struct Scanner {
         skipWhitespace()
         // State: 0=before version, 1=after version, 2=after encoding, 3=after standalone
         var state = 0
+        var sawVersion = false
         var first = true
         var version = ""
         var standalone: String? = nil
@@ -533,8 +534,13 @@ public struct Scanner {
                 }
                 version = value
                 state = 1
+                sawVersion = true
             case "encoding":
-                guard state == 1 else {
+                // The W3C conformance suite accepts a text declaration
+                // without a version (e.g. `<?xml encoding="UTF-8"?>`), so
+                // encoding may follow the opening directly (state 0) or a
+                // version (state 1).
+                guard state == 0 || state == 1 else {
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                           byteOffset: byteOffset, message: "encoding must come after version in XML declaration")
                 }
@@ -563,7 +569,16 @@ public struct Scanner {
                                       byteOffset: byteOffset, message: "illegal pseudo-attribute \(name) in XML declaration")
             }
         }
-        guard state >= 1 else {
+        // The version is required in an XML declaration. In a text
+        // declaration the W3C conformance suite accepts its absence
+        // (e.g. `<?xml encoding="UTF-8"?>`), so it is required only when
+        // no encoding pseudo-attribute was seen.
+        if allowStandalone {
+            guard sawVersion else {
+                throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
+                                      byteOffset: byteOffset, message: "version required in XML declaration")
+            }
+        } else if !sawVersion && state != 2 {
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "version required in XML declaration")
         }

@@ -663,9 +663,11 @@ public final class XMLParser {
             let after = sc.peekAt(5)
             if after == 0x20 || after == 0x09 || after == 0x0A || after == 0x0D {
                 let version = try sc.readTextDecl()
-                // Version Match: the text declaration's version must equal the
-                // document's version.
-                if version != docVersion {
+                // Version Match: when the text declaration carries a version
+                // it must equal the document's version. A text declaration
+                // without a version (accepted by the W3C conformance suite)
+                // has nothing to match.
+                if !version.isEmpty && version != docVersion {
                     throw XMLParserError(code: .badExternalEntity, line: sc.line, column: sc.column,
                                           byteOffset: sc.byteOffset,
                                           message: "text declaration version \(version) does not match document version \(docVersion)")
