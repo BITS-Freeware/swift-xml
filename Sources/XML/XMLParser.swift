@@ -557,6 +557,13 @@ public final class XMLParser {
             guard let decl = dtd?.entities[name],
                   case .general = decl.kind,
                   let value = decl.value else {
+                // Per the XML errata (E13), when the DTD contains a parameter
+                // entity reference, an undeclared general entity reference is
+                // a validity error rather than a well-formedness error, so a
+                // non-validating parser must accept it.
+                if dtd?.hasParameterEntityReference == true {
+                    return ""
+                }
                 throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "undefined entity \(name)")
             }

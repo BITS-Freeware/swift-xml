@@ -58,6 +58,12 @@ struct DTD {
 
     /// The root element name from the DOCTYPE, if any.
     var rootName: String?
+
+    /// True when the DTD contains a parameter entity reference. Per the
+    /// XML errata (E13), an internal PE reference makes an undeclared
+    /// general entity reference a validity error rather than a
+    /// well-formedness error, so a non-validating parser must accept it.
+    var hasParameterEntityReference = false
 }
 
 /// The external subset identifier of a DOCTYPE, if it has one.
@@ -262,6 +268,7 @@ struct DTDParser {
                 return
             }
             if scanner.peek() == 0x25 { // '%' parameter-entity reference
+                dtd.hasParameterEntityReference = true
                 try expandParameterEntityInlineInternal(&dtd, depth: 0)
                 continue
             }

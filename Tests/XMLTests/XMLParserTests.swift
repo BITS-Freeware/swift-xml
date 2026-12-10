@@ -654,6 +654,22 @@ struct DoctypeInternalSubsetTests {
         #expect(try events(xml).count == 2)
     }
 
+    @Test func undeclaredEntityWithPEInDTDIsAccepted() throws {
+        // Per the XML errata (E13), when the DTD contains a parameter entity
+        // reference, an undeclared general entity reference is a validity
+        // error rather than a well-formedness error, so a non-validating
+        // parser must accept it.
+        let xml = "<!DOCTYPE doc [\n<!ENTITY % pe \"<!ENTITY ent1 'text'>\">\n%pe;\n<!ELEMENT doc ANY>\n]>\n<doc>&ent2;</doc>"
+        #expect(try events(xml).count == 3) // elementStart, text, elementEnd
+    }
+
+    @Test func undeclaredEntityWithoutPEInDTDIsRejected() throws {
+        // Without a PE reference in the DTD, an undeclared general entity
+        // reference is a well-formedness error.
+        let xml = "<!DOCTYPE doc [\n<!ELEMENT doc ANY>\n]>\n<doc>&ent2;</doc>"
+        #expect(throws: XMLParserError.self) { try events(xml) }
+    }
+
     @Test func externalPEEntityValueWithPEReferenceParses() throws {
         // An external parameter entity may declare an entity whose value
         // contains a PEReference (§2.8 applies to the internal subset, not
