@@ -2,6 +2,7 @@
 
 - **Current milestone:** M3 (DTDs, entities and validity) — starting.
 - **M2 done:** M2 namespace well-formedness (2026-12-06): enforce the Namespaces-in-XML-1.0 well-formedness constraints so all 14 in-scope `NS1.0` not-wf cases are rejected (QName syntax, reserved xml/xmlns prefixes+URIs, unbound prefixes, 1.1-style unbinding, attribute uniqueness by expanded name, PI-target colon). Namespace processing is gated on a new `namespaceAware` flag (harness sets it from the catalog's `NAMESPACE` attr). Conformance 1425/2312 (not-wf 1326/1326 — all not-wf now pass); 887 expected failures, harness consistent. **M2 is complete:** every non-DTD `not-wf` case is rejected (1326/1326) and there are no non-DTD `valid` cases (all 729 in-scope valid cases use a DOCTYPE, which is M3).
+- **Last done:** 2026-12-10: M3 — external PEs fetched in the internal subset parsed with the external parser: PEReferences in entity values allowed (§2.8 applies to the internal subset, not fetched PEs); text declaration must be first (whitespace before it rejected); fixes rmt-e2e-60; 2 new unit tests; conformance 1949/2002 (valid 724/729, invalid 227/229, error 20/27, not-wf 978/1017); 53 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — whitespace before `>` in external-subset ENTITY declarations: [70] `entityDecl` ends with `S? '>'`; the parser skips whitespace before the closing `>`; fixes ibm-valid-P51-ibm51v02; 1 new unit test; conformance 1948/2002 (valid 723/729, invalid 227/229, error 20/27, not-wf 978/1017); 54 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — skip whitespace after splicing an external PE as an ATTLIST default: an empty external parameter entity used as a default value leaves only the separating space; the parser skips whitespace before reading the default; fixes valid-not-sa-003; 1 new unit test; conformance 1947/2002 (valid 722/729, invalid 227/229, error 20/27, not-wf 978/1017); 55 expected-failures; check.sh OK.
 - **Last done:** 2026-12-10: M3 — comments and PIs inside external-subset PE expansions: a PE expansion in an external subset may contain comments and PIs (part of markupdecl); both expansion loops now accept them; fixes ibm-valid-P69-ibm69v01; conformance 1946/2002 (valid 721/729, invalid 227/229, error 20/27, not-wf 978/1017); 56 expected-failures; check.sh OK.
@@ -54,6 +55,7 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 ## Log
 
+- 2026-12-10: M3 — external PEs in internal subset parsed with external parser (PERef in values allowed, text decl must be first); rmt-e2e-60 fixed; 2 unit tests; conformance 1949/2002; 53 expected-failures.
 - 2026-12-10: M3 — whitespace before `>` in external-subset ENTITY decls ([70]); ibm51v02 fixed; 1 unit test; conformance 1948/2002; 54 expected-failures.
 - 2026-12-10: M3 — skip whitespace after splicing empty external PE as ATTLIST default; valid-not-sa-003 fixed; 1 unit test; conformance 1947/2002; 55 expected-failures.
 - 2026-12-10: M3 — comments/PIs inside external-subset PE expansions; ibm69v01 fixed; conformance 1946/2002; 56 expected-failures.
