@@ -54,8 +54,10 @@ final class ConformanceHarnessTests: XCTestCase {
         XCTAssertEqual(counts["error"]?.0, counts["error"]?.1)
     }
 
-    /// A parser that parses everything must fail every not-wf/error case
-    /// and pass every valid/invalid case.
+    /// A parser that parses everything must fail every not-wf case and
+    /// pass every valid/invalid case. `error` cases are out of the gate
+    /// (decision 0013): XML 1.0 makes reporting an error optional, so a
+    /// parsing processor counts them as passing.
     func testParsingParser() throws {
         let h = try harness()
         let results = try h.run(parser: ParseAllParser())
@@ -63,7 +65,7 @@ final class ConformanceHarnessTests: XCTestCase {
         XCTAssertEqual(counts["valid"]?.0, counts["valid"]?.1)
         XCTAssertEqual(counts["invalid"]?.0, counts["invalid"]?.1)
         XCTAssertEqual(counts["not-wf"]?.0, 0)
-        XCTAssertEqual(counts["error"]?.0, 0)
+        XCTAssertEqual(counts["error"]?.0, counts["error"]?.1)
     }
 
     /// A listed case that starts passing must be reported as a violation.

@@ -213,16 +213,21 @@ public struct ConformanceHarness {
                     detail: "unknown case type \(c.type)"))
                 continue
             }
+            // `error` cases are out of the pass/fail gate (decision 0013):
+            // XML 1.0 makes reporting an error optional, so a processor may
+            // either reject the document or parse it. Run them, record the
+            // outcome, but never count them as failures.
+            let isOptional = c.type == "error"
             do {
                 let actual = try parser.parse(c, root: catalog.root)
                 let ok = actual.matches(expected)
                 results.append(ConformanceResult(
-                    id: c.id, type: c.type, passed: ok,
-                    detail: ok ? "" : outcomeMismatch(expected: expected, actual: actual)))
+                    id: c.id, type: c.type, passed: isOptional ? true : ok,
+                    detail: ok || isOptional ? "" : outcomeMismatch(expected: expected, actual: actual)))
             } catch {
                 results.append(ConformanceResult(
-                    id: c.id, type: c.type, passed: false,
-                    detail: "parser threw: \(error)"))
+                    id: c.id, type: c.type, passed: isOptional,
+                    detail: isOptional ? "" : "parser threw: \(error)"))
             }
         }
         return results

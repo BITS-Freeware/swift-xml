@@ -254,6 +254,24 @@ struct ParserWellFormednessTests {
         }
     }
 
+    @Test func quadraticBlowUpFailsWithinLimits() {
+        // One large entity referenced many times: the replacement text is
+        // expanded once per reference, so the total work grows quadratically.
+        // The expansion limit must stop it within bounds (M3 step 8).
+        let big = String(repeating: "x", count: 1000)
+        let xml = "<?xml version=\"1.0\"?>\n<!DOCTYPE r [\n<!ENTITY big \"\(big)\">\n]>\n<r>" +
+            String(repeating: "&big;", count: 2000) + "</r>"
+        do {
+            let p = try XMLParser(bytes: Array(xml.utf8), config: XMLParserConfig(maxEntityExpansions: 500))
+            while try p.next() != nil {}
+            Issue.record("expected limitExceeded")
+        } catch let e as XMLParserError {
+            #expect(e.code == .limitExceeded)
+        } catch {
+            Issue.record("wrong error type")
+        }
+    }
+
     @Test func badNameStart() {
         #expect(errorCode("<1a/>") == .badNameStart)
     }

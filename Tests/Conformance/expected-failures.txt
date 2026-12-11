@@ -1,2 +1,0 @@
-rmt-ns10-005: M3: DTD validation not fully implemented
-rmt-ns10-006: M3: DTD validation not fully implemented
