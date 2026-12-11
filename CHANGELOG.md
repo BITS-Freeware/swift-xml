@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.1
+
+- **Lower memory for file input.** `FileByteSource` maps the file read-only and hands out slices of the mapping, instead of allocating a fresh `Data` for every 64 KiB chunk. The allocator was slow to return those pages, so a long parse's resident set grew by about 1 MiB per chunk. Pull and push parsing of a 50 MB file now stay about 5 MiB above baseline. Platforms where mapping isn't safe fall back to chunked reads. See `docs/PERF.md`.
+- The README installs from BITS-Freeware/swift-xml.
+
 ## v0.2.0
 
 Closing the gaps a review of v0.1.0 found (ROADMAP.md M9):
