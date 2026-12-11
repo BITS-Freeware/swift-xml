@@ -7,8 +7,6 @@
 ## Needs the Maintainer
 - Move the repository to BITS-Freeware.
 
-**M8 in progress (was).**
-
 **M7 COMPLETE.** XMLBench parses a generated 50 MB document with the pull, push, and tree APIs; `scripts/check.sh` runs it (skipped under `--quick`); `docs/PERF.md` records the numbers (~47 MB/s pull/push, ~1100 ms, tree adds ~340 MiB). The M7 Done-when line is met.
 
 **M6 COMPLETE.** XMLEncoder/XMLDecoder: structs, optionals, arrays, raw-representable enums, Date, Data round-trip; errors carry the element path. 279 unit tests, conformance 2001/2001, check.sh OK. The M6 Done-when line is met (unit tests cover each supported type and a nested model round-trips).
