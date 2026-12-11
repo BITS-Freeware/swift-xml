@@ -142,6 +142,9 @@ public final class XMLParser {
     /// paused waiting for more input; `isPaused` distinguishes that from the
     /// end of the document. The whole-buffer parser never pauses.
     public func next() throws -> XMLEvent? {
+        // A deferred refill error (a bad encoding or a size limit hit while
+        // the scanner was peeking) surfaces here, before any buffered event.
+        try scanner.checkRefillError()
         if !pending.isEmpty { return pending.removeFirst() }
         if phase == .done {
             if !trailingChecked {
@@ -227,6 +230,9 @@ public final class XMLParser {
         while true {
             scanner.skipWhitespace()
             if scanner.atEnd {
+                // A deferred refill error (a bad encoding, a size limit) is
+                // the real cause of the end of input, not a missing root.
+                try scanner.checkRefillError()
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "no root element")
             }
@@ -365,6 +371,9 @@ public final class XMLParser {
                     scanner = entityStack.removeLast().scanner
                     continue
                 }
+                // A deferred refill error is the real cause of the end of
+                // input, not a truncated document.
+                try scanner.checkRefillError()
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unexpected end of document")
             }

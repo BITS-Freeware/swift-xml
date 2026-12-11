@@ -287,9 +287,19 @@ final class InputWindow {
 
     /// Pull raw chunks into `rawPending` until detection has enough bytes or
     /// the source is exhausted. Returns true when detection can run.
+    ///
+    /// "Enough" is the detection threshold AND a complete encoding
+    /// declaration: a prefix that ends inside the declaration's
+    /// `encoding="..."` value cannot tell yet whether the document declares
+    /// an encoding, so the layer collects more bytes before running detection
+    /// (a BOM-versus-declaration mismatch must not be missed because the
+    /// prefix was too short).
     private func collectRawForDetection() -> Bool {
         guard let box = sourceBox else { return true }
-        while rawPending.count < Self.detectionThreshold && !box.source.exhausted {
+        while !box.source.exhausted {
+            let enough = rawPending.count >= Self.detectionThreshold
+                && Encoding.encodingDeclarationComplete(rawPending)
+            if enough { return true }
             do {
                 let chunk = try box.source.nextChunk()
                 if chunk.isEmpty { break }
@@ -300,7 +310,7 @@ final class InputWindow {
                 return false
             }
         }
-        return rawPending.count >= Self.detectionThreshold || box.source.exhausted
+        return true
     }
 
     /// Run encoding detection on the accumulated raw bytes and decode them.

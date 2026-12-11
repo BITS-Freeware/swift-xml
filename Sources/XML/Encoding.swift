@@ -49,6 +49,25 @@ extension Encoding {
         return .utf8
     }
 
+    /// Whether the raw bytes carry a complete XML declaration's encoding
+    /// name, or the declaration is not present at all. A detection prefix
+    /// that ends inside the declaration's `encoding="..."` value cannot tell
+    /// yet whether the document declares an encoding: the incremental input
+    /// layer (roadmap M9 step 2) collects more bytes before running detection
+    /// so a BOM-versus-declaration mismatch is not missed. Returns `true`
+    /// when there is no `encoding` declaration to read (no declaration, or a
+    /// declaration without one), and `false` when the prefix ends mid-way
+    /// through an `encoding` value.
+    public static func encodingDeclarationComplete(_ bytes: [UInt8]) -> Bool {
+        // Find the declaration's encoding value the same way detection does,
+        // but report whether the quoted (or unquoted) value is complete.
+        let bom = bomEncoding(bytes)
+        if let bom {
+            return declaredEncodingNameIsComplete(from: bytes, using: bom)
+        }
+        return encodingDeclarationNameIsComplete(bytes)
+    }
+
     /// Detect the encoding from the raw bytes and validate it against the
     /// XML declaration.
     ///
@@ -232,6 +251,40 @@ extension Encoding {
         return name.isEmpty ? nil : name
     }
 
+    /// Whether an ASCII (no-BOM) declaration's `encoding` value is complete
+    /// in `bytes`: `true` when there is no declaration, no `encoding`
+    /// keyword, or the value's closing delimiter is present; `false` when the
+    /// bytes end inside the `encoding` value (a quoted value with no closing
+    /// quote, or an unquoted value cut off by the prefix).
+    private static func encodingDeclarationNameIsComplete(_ bytes: [UInt8]) -> Bool {
+        guard bytes.count >= 5 else { return true }
+        let prefix: [UInt8] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C] // "<?xml"
+        guard Array(bytes.prefix(5)) == prefix else { return true }
+        let scan = Array(bytes.prefix(200))
+        let keyword: [UInt8] = Array("encoding".utf8)
+        guard let kwStart = Encoding.indexOf(scan, keyword) else { return true }
+        var i = kwStart + keyword.count
+        while i < scan.count, isASCIIWhitespace(scan[i]) { i += 1 }
+        guard i < scan.count, scan[i] == 0x3D else { return true } // no '=' yet: not an encoding decl
+        i += 1
+        while i < scan.count, isASCIIWhitespace(scan[i]) { i += 1 }
+        guard i < scan.count else { return false } // ended right after '='
+        let quote = scan[i]
+        if quote == 0x22 || quote == 0x27 {
+            i += 1
+            while i < scan.count, scan[i] != quote { i += 1 }
+            // Complete when the closing quote is present.
+            return i < scan.count && scan[i] == quote
+        }
+        // Unquoted: complete when a delimiter ('>', '?', whitespace) ends it.
+        while i < scan.count {
+            let b = scan[i]
+            if b == 0x3E || b == 0x3F || isASCIIWhitespace(b) { return true }
+            i += 1
+        }
+        return false // ended inside the unquoted value
+    }
+
     /// Read the `encoding` declaration from the first bytes, decoding them
     /// with the given encoding (used when a BOM indicates the encoding, e.g.
     /// UTF-16, so the raw bytes are not ASCII). Returns `nil` if there is no
@@ -285,6 +338,48 @@ extension Encoding {
             i += 1
         }
         return name.isEmpty ? nil : name
+    }
+
+    /// Whether a BOM-decoded declaration's `encoding` value is complete in
+    /// `bytes`: `true` when there is no declaration, no `encoding` keyword,
+    /// or the value's closing delimiter is present; `false` when the bytes end
+    /// inside the `encoding` value. Used by the incremental input layer to
+    /// decide whether it has collected enough bytes to run detection.
+    private static func declaredEncodingNameIsComplete(from bytes: [UInt8], using encoding: Encoding) -> Bool {
+        let prefix = Array(bytes.prefix(200))
+        var utf16Endian: Bool?
+        let scalars: [UInt32]
+        do {
+            (scalars, _) = try encoding.decodeRawPrefix(prefix, utf16Endian: &utf16Endian)
+        } catch {
+            return true // a decode error is not an incomplete declaration
+        }
+        var start = 0
+        if let first = scalars.first, first == 0xFEFF { start = 1 }
+        guard scalars.count - start >= 5 else { return true }
+        let s = Array(scalars[start...])
+        let xmlPrefix: [UInt32] = [0x3C, 0x3F, 0x78, 0x6D, 0x6C] // "<?xml"
+        guard Array(s.prefix(5)) == xmlPrefix else { return true }
+        let keyword: [UInt32] = Array("encoding".unicodeScalars).map { $0.value }
+        guard let kwStart = indexOfScalars(s, keyword) else { return true }
+        var i = kwStart + keyword.count
+        while i < s.count, isScalarWhitespace(s[i]) { i += 1 }
+        guard i < s.count, s[i] == 0x3D else { return true }
+        i += 1
+        while i < s.count, isScalarWhitespace(s[i]) { i += 1 }
+        guard i < s.count else { return false }
+        let quote = s[i]
+        if quote == 0x22 || quote == 0x27 {
+            i += 1
+            while i < s.count, s[i] != quote { i += 1 }
+            return i < s.count && s[i] == quote
+        }
+        while i < s.count {
+            let c = s[i]
+            if c == 0x3E || c == 0x3F || isScalarWhitespace(c) { return true }
+            i += 1
+        }
+        return false
     }
 
     private static func isScalarWhitespace(_ c: UInt32) -> Bool {
