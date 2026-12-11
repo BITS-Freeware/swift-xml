@@ -11,6 +11,8 @@ import Foundation
 
 /// Decode a Codable value from an XML document.
 public struct XMLDecoder {
+    public init() {}
+
     /// Decode a value from an XML document string.
     public func decode<T: Decodable>(_ type: T.Type, from xml: String) throws -> T {
         let events: [XMLEvent]
@@ -155,6 +157,7 @@ struct _XMLSingleValueDecodingContainer: SingleValueDecodingContainer {
         if type == String.self, let s = text as? T { return s }
         if type == Int.self, let i = Int(text.trimmingCharacters(in: .whitespaces)) as? T { return i }
         if type == Double.self, let d = Double(text.trimmingCharacters(in: .whitespaces)) as? T { return d }
+        if type == UInt8.self, let u = UInt8(text.trimmingCharacters(in: .whitespaces)) as? T { return u }
         if type == Bool.self {
             let trimmed = text.trimmingCharacters(in: .whitespaces)
             if trimmed == "true", let b = true as? T { return b }
