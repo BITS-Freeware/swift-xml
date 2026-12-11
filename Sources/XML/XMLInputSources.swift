@@ -54,19 +54,53 @@ public struct DataByteSource: ByteSource {
 }
 
 /// A byte source that reads a file in 64 KiB chunks.
+///
+/// The file is mapped read-only (`.mappedIfSafe`) when the platform supports
+/// it, and the chunks are slices of the mapping. Reading with
+/// `FileHandle.readData` instead allocates a fresh `Data` per chunk, and the
+/// platform allocator does not return those pages promptly, so a long parse's
+/// resident set grows with the number of chunks even though the parser's live
+/// working set is bounded; mapping reads page-cache-backed memory and avoids
+/// that churn (roadmap M9 step 3). Platforms where mapping is not safe fall
+/// back to `readData`.
 public struct FileByteSource: ByteSource {
     /// The chunk size: 64 KiB.
     public static let chunkSize = 65_536
     let path: String
+    /// The mapped file, when mapping is available; nil when the source falls
+    /// back to `FileHandle.readData`.
+    var mapped: Data?
     var handle: FileHandle?
+    var offset = 0
     var eof = false
 
     public init(path: String) { self.path = path }
 
+    /// Open the file: map it read-only when the platform supports it, so the
+    /// chunks are slices of the mapping rather than fresh per-chunk
+    /// allocations. Falls back to a `FileHandle` when mapping is not safe.
+    private mutating func open() throws {
+        if mapped != nil || handle != nil { return }
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: path),
+                                    options: .mappedIfSafe), !data.isEmpty {
+            mapped = data
+            return
+        }
+        handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+    }
+
     public mutating func nextChunk() throws -> [UInt8] {
         if eof { return [] }
-        if handle == nil {
-            handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+        try open()
+        if let data = mapped {
+            guard offset < data.count else {
+                eof = true
+                return []
+            }
+            let end = min(offset + Self.chunkSize, data.count)
+            let chunk = data.subdata(in: offset..<end)
+            offset = end
+            return [UInt8](chunk)
         }
         let chunk = handle!.readData(ofLength: Self.chunkSize)
         if chunk.isEmpty {

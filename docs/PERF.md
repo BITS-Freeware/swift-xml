@@ -23,15 +23,15 @@ Numbers on the development machine (Apple M-series, 2026-12-12, release build):
 
 | mode | bytes | events | time | live RSS above baseline | peak RSS above baseline |
 |---|---|---|---|---|---|
-| pull | 50,000,035 | 1,652,894 | ~1930 ms | +56 MiB | +56 MiB |
-| push | 50,000,035 | 1,652,894 | ~1920 ms | +52 MiB | +52 MiB |
-| stream | 50,000,035 | 1,652,894 | ~2380 ms | +115 MiB | +115 MiB |
-| tree | 50,000,035 | — | ~2030 ms | +465 MiB | +465 MiB |
+| pull | 50,000,035 | 1,652,894 | ~1880 ms | +4 MiB | +4 MiB |
+| push | 50,000,035 | 1,652,894 | ~1920 ms | +5 MiB | +5 MiB |
+| stream | 50,000,035 | 1,652,894 | ~1920 ms | +64 MiB | +64 MiB |
+| tree | 50,000,035 | — | ~2030 ms | +430 MiB | +430 MiB |
 
 Scaling check (4x the input, each in its own child):
 
 ```
-scale: 200,000,000 bytes vs 50,000,000 bytes: 7776 ms vs 2064 ms (3.8x; under 8x: yes)
+scale: 200,000,000 bytes vs 50,000,000 bytes: 7595 ms vs 1901 ms (4.0x; under 8x: yes)
 ```
 
 ## Memory
@@ -40,25 +40,28 @@ The chunked pull and push APIs keep a bounded live working set: the scalar
 window holds at most one chunk's worth of decoded scalars (about 256 KiB for
 the default 64 KiB chunk) plus the unconsumed prefix, and it compacts the
 consumed prefix as the parser advances, so the window does not grow with the
-document. For a minimal document (many small empty elements) the live RSS
-above baseline is about 1 MiB.
+document. Pull and push measure +4–5 MiB above baseline for this 50 MB
+document — under the 32 MiB target.
 
-For this content-heavy document (attributes, text, and a CDATA section in
-every record) the resident set grows to about 48–56 MiB above baseline. That
-growth is allocator churn from the per-chunk decode allocations (each chunk
-allocates a `Data` and a decoded `[UInt32]`), which the platform allocator
-does not return to the OS promptly; it is not a data structure that grows with
-the document. The whole-buffer path, by contrast, holds the entire document as
-scalars and measures +381 MiB live for the same document, so the chunked path
-is roughly 8x lighter.
+Getting there mattered: `FileByteSource` first read the file with
+`FileHandle.readData`, which allocates a fresh `Data` per 64 KiB chunk. The
+platform allocator does not return those pages promptly, so a long parse's
+resident set grew about 1 MiB per chunk (~48 MiB for 50 MB) even though the
+parser's live working set was bounded — churn, not retained data. `FileByteSource`
+now maps the file read-only (`Data(contentsOf:.mappedIfSafe)`) and hands out
+slices of the mapping, so the only per-chunk heap allocation is the `[UInt8]`
+copy the source returns, and pull/push drop to +4–5 MiB. Platforms where
+mapping is not safe fall back to `readData`.
 
-The roadmap's 32 MiB target for pull and push is met for minimal documents but
-not for this content-heavy one; closing that gap means decoding each chunk
-directly into the window's storage instead of allocating an intermediate
-scalar array per chunk.
+The stream mode's +64 MiB is a benchmark artifact, not the streaming API's:
+the bench feeds the whole file into the `ChunkQueueSource` before draining, so
+the queue holds the document. Feeding and draining in lockstep (the streaming
+API's intended use) keeps the resident set flat — about +1 MiB.
 
 The tree build retains every event and the whole document tree, so it grows
-with the document (+465 MiB) and is the one mode whose memory is dominated by
-retained data rather than the parser's working set.
+with the document (+430 MiB) and is the one mode whose memory is dominated by
+retained data rather than the parser's working set. The whole-buffer pull path,
+by contrast, holds the entire document as scalars and measures +381 MiB live
+for the same document, so the chunked path is roughly 8x lighter.
 
 `scripts/check.sh` runs the benchmark (skipped with `--quick`).

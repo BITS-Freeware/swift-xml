@@ -111,12 +111,15 @@ func runMode(_ mode: String, path: String, bytes: Int) {
             let parser = XMLParser(source: source, config: config)
             try parser.parse { _ in events += 1 }
         case "stream":
+            // Feed the file through FileByteSource (which maps it when the
+            // platform supports it, avoiding per-chunk readData allocations)
+            // so the stream mode measures the same input path as pull/push.
             let stream = XMLStreamParser(config: config)
-            let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+            var source = FileByteSource(path: path)
             while true {
-                let chunk = handle.readData(ofLength: FileByteSource.chunkSize)
+                let chunk = try source.nextChunk()
                 if chunk.isEmpty { break }
-                stream.feed([UInt8](chunk))
+                stream.feed(chunk)
             }
             stream.finish()
             while !stream.isFinished {
