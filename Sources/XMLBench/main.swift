@@ -40,7 +40,12 @@ func generateDocument(targetBytes: Int) -> [UInt8] {
 /// macOS and Linux).
 func peakRSS() -> Int {
     var usage = rusage()
-    getrusage(RUSAGE_SELF, &usage)
+    // RUSAGE_SELF is an Int32 on Linux and an enum on Darwin.
+    #if os(Linux)
+    _ = getrusage(1 /* RUSAGE_SELF */, &usage)
+    #else
+    _ = getrusage(RUSAGE_SELF, &usage)
+    #endif
     #if os(Linux)
     return Int(usage.ru_maxrss) * 1024
     #else
