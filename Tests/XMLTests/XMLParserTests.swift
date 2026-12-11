@@ -1027,6 +1027,7 @@ struct DoctypeInternalSubsetTests {
 /// A resolver that serves a fixed set of files by system ID.
 private struct MultiResolver: ExternalEntityResolver {
     let files: [String: [UInt8]]
+    var baseURL: String? { nil }
     func resolve(systemId: String, publicId: String?) throws -> [UInt8] {
         guard let bytes = files[systemId] else { throw ConformanceError.entityFileNotFound(systemId) }
         return bytes
@@ -1036,6 +1037,7 @@ private struct MultiResolver: ExternalEntityResolver {
 /// A resolver that serves a fixed external DTD subset for a given system ID.
 private struct StubResolver: ExternalEntityResolver {
     let externalDTD: String
+    var baseURL: String? { nil }
     func resolve(systemId: String, publicId: String?) throws -> [UInt8] {
         Array(externalDTD.utf8)
     }

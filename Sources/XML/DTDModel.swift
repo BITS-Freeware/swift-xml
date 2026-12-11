@@ -21,6 +21,10 @@ struct EntityDecl {
     let publicId: String?
     /// True when the entity was declared with an `NDATA` clause (unparsed).
     var isUnparsed: Bool = false
+    /// The base URI of the entity whose content declared this one. A
+    /// relative systemId resolves against it (the E18 erratum: an external
+    /// entity's base URI is the base of the entity that declared it).
+    var baseURL: String? = nil
 
     enum Kind {
         case general

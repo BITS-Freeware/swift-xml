@@ -243,17 +243,45 @@ struct DTDReader {
             guard let resolver else {
                 throw err(.badExternalEntity, "external parameter entity " + peName + " requires an externalEntityResolver")
             }
-            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId,
+                                             baseURL: decl.baseURL ?? input.currentBaseURL)
             let encoding = try Encoding.detectValidated(from: bytes)
             let doc = try encoding.decode(bytes)
+            // The entity's own base is the directory of its system ID: a
+            // relative system ID declared inside it resolves against that
+            // (the E18 erratum).
             input.push(String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) }),
-                       leading: false, trailing: true)
+                       leading: false, trailing: true,
+                       baseURL: Self.directory(ofSystemId: systemId, base: decl.baseURL ?? input.currentBaseURL))
             return
         }
         guard let value = decl.value else {
             throw err(.unexpectedConstruct, "undefined parameter entity " + peName)
         }
-        input.push(value, leading: false, trailing: true)
+        // An internal PE inherits the base of the entity whose text declared
+        // it, so a relative system ID inside it resolves against that base.
+        input.push(value, leading: false, trailing: true,
+                   baseURL: input.currentBaseURL)
+    }
+
+    /// The directory part of a system ID, resolved against the base URI of
+    /// the entity that declared the reference. The result is the base URI
+    /// for relative IDs declared inside the fetched entity (the E18
+    /// erratum). An absolute systemId is used as-is; a relative one is
+    /// joined to the base.
+    static func directory(ofSystemId systemId: String, base: String?) -> String {
+        let combined: String
+        if systemId.hasPrefix("/"), base == nil {
+            combined = systemId
+        } else if let base {
+            combined = base + systemId
+        } else {
+            combined = systemId
+        }
+        if let idx = combined.lastIndex(of: "/") {
+            return String(combined[combined.startIndex...idx])
+        }
+        return ""
     }
 
     /// Handle a `%name;` reference between declarations: push the PE's text
@@ -278,7 +306,8 @@ struct DTDReader {
             guard let resolver else {
                 throw err(.badExternalEntity, "external parameter entity " + peName + " requires an externalEntityResolver")
             }
-            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+            let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId,
+                                             baseURL: decl.baseURL ?? input.currentBaseURL)
             let encoding = try Encoding.detectValidated(from: bytes)
             let doc = try encoding.decode(bytes)
             // An external PE may begin with a text declaration (§4.3.3), but
@@ -312,7 +341,8 @@ struct DTDReader {
                 }
             }
             let text = String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) })
-            input.push(text, leading: false, trailing: true)
+            input.push(text, leading: false, trailing: true,
+                       baseURL: Self.directory(ofSystemId: systemId, base: decl.baseURL ?? input.currentBaseURL))
             // The sub-reader reads the pushed frame and stops when the frame
             // is exhausted (depth back to the parent), so the parent text
             // resumes after the reference.
@@ -340,7 +370,8 @@ struct DTDReader {
         // past the frame boundary into the parent text (WFC: PE Between
         // Declarations), so the frame does not fall through when exhausted;
         // the subset loop pops it explicitly.
-        input.push(expandedValue, leading: false, trailing: true, transparent: false)
+        input.push(expandedValue, leading: false, trailing: true, transparent: false,
+                   baseURL: input.currentBaseURL)
     }
 
     // MARK: - Post-subset validation

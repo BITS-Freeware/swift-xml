@@ -30,6 +30,10 @@ struct DTDFrame {
     /// boundary into the parent text (WFC: PE Between Declarations). The
     /// subset loop pops opaque frames explicitly.
     var transparent: Bool = true
+    /// The base URI of the external entity this frame's text came from, if
+    /// any. A relative system ID declared inside this entity resolves
+    /// against it (the E18 erratum). `nil` for the document's own frame.
+    var baseURL: String? = nil
 }
 
 /// A stack of inputs for the unified DTD reader. The live frame is the top
@@ -44,9 +48,11 @@ struct DTDInput {
     /// with the given position (so a reader handed the main document's
     /// scalars can start mid-document and report positions correctly).
     init(scalars: [UInt32], encoding: Encoding,
-         startIndex: Int = 0, startLine: Int = 1, startColumn: Int = 1) {
+         startIndex: Int = 0, startLine: Int = 1, startColumn: Int = 1,
+         baseURL: String? = nil) {
         self.frames = [DTDFrame(scalars: scalars, index: startIndex,
-                                line: startLine, column: startColumn)]
+                                line: startLine, column: startColumn,
+                                baseURL: baseURL)]
         self.encoding = encoding
     }
 
@@ -153,7 +159,7 @@ struct DTDInput {
     /// does on decode, so a pushed model or value never carries a raw `\r`
     /// into the grammar.
     mutating func push(_ text: String, leading: Bool = false, trailing: Bool = true,
-                       transparent: Bool = true) {
+                       transparent: Bool = true, baseURL: String? = nil) {
         var scalars: [UInt32] = []
         var it = text.unicodeScalars.makeIterator()
         while let c = it.next() {
@@ -169,7 +175,13 @@ struct DTDInput {
         if trailing { scalars.append(0x20) }
         let resume = frames.last?.index ?? 0
         frames.append(DTDFrame(scalars: scalars, parentIndex: resume,
-                               transparent: transparent))
+                               transparent: transparent, baseURL: baseURL))
+    }
+
+    /// The base URI of the live frame — the entity whose text is being read.
+    /// A relative system ID declared in this text resolves against it.
+    var currentBaseURL: String? {
+        frames.last?.baseURL
     }
 
     /// When the top frame is exhausted, drop it and resume the parent at the

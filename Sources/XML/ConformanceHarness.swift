@@ -71,10 +71,13 @@ public struct RealParser: ConformanceParser {
             // Resolve external subsets against the case's own directory so a
             // relative SYSTEM id (e.g. "001.ent") finds its sibling file.
             let dir = (path as NSString).deletingLastPathComponent
+            // A trailing slash so a relative system ID joins cleanly
+            // (base + "/" + systemId would otherwise double the slash).
             let base = FileManager.default.currentDirectoryPath + "/" + dir
+            let normalizedBase = base.hasSuffix("/") ? base : base + "/" 
             var config = XMLParserConfig()
             config.namespaceAware = c.namespaces
-            config.externalEntityResolver = FileResolver(base: base)
+            config.externalEntityResolver = FileResolver(base: normalizedBase)
             // Canonical output (roadmap M3 step 6): ignorable white space is
             // significant, so the body loop must emit whitespace runs as text
             // events for the canonical comparison.

@@ -88,7 +88,8 @@ extension DTDReader {
                 let withCharRefs = try DTDValueText.expandCharRefs(peResolved)
                 dtd.entities[name] = EntityDecl(name: name, kind: kind,
                                                 value: withCharRefs,
-                                                systemId: nil, publicId: nil)
+                                                systemId: nil, publicId: nil,
+                                                baseURL: input.currentBaseURL)
             }
         } else if input.matches([0x53, 0x59, 0x53, 0x54, 0x45, 0x4D]) { // SYSTEM
             input.consume(6)
@@ -169,7 +170,8 @@ extension DTDReader {
             return // redeclaration of the same kind: ignored
         }
         dtd.entities[name] = EntityDecl(name: name, kind: kind, value: nil,
-                                        systemId: systemId, publicId: publicId)
+                                        systemId: systemId, publicId: publicId,
+                                        baseURL: input.currentBaseURL)
     }
 
     /// Check an entity value's references. In the external subset a `%`
@@ -273,7 +275,8 @@ extension DTDReader {
                 guard let resolver else {
                     throw err(.badExternalEntity, "external parameter entity " + refName + " requires an externalEntityResolver")
                 }
-                let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+                let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId,
+                                                 baseURL: decl.baseURL ?? input.currentBaseURL)
                 let encoding = try Encoding.detectValidated(from: bytes)
                 let doc = try encoding.decode(bytes)
                 result += String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) })
