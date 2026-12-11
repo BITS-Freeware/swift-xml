@@ -102,3 +102,27 @@ Older per-push log lines moved here from STATUS.md (2026-12-10).
 - M7 done: XMLBench 50 MB document, pull/push/tree; docs/PERF.md numbers.
 - M8 done: README guide (7 verified examples), CHANGELOG.md, tag v0.1.0 on green CI (commit 6a9e7e2).
 - 2026-12-11: M9 added by review of v0.1.0; v0.1.0 tagged; M9 step 1 (Codable options and dictionaries) done.
+
+## 2026-12-12 (M9 steps 2-6, from STATUS.md)
+
+- M9 step 2: chunked input. A shared refillable scalar window (InputWindow)
+  with absolute positions, incremental CRLF normalization, on-demand refill
+  from a ByteSource, and compaction of the consumed prefix. ByteSource with
+  Array/Data/File (64 KiB) and feed/finish queue sources. XMLStreamParser
+  with feed/finish/next/isPaused and mid-token pause/resume (a token reader
+  that runs dry pauses and rewinds instead of erroring). Truncation-tolerant
+  encoding detection. Conformance run three ways (whole buffer, 1-byte,
+  7-byte chunks) with identical events and outcomes; byte-split test splits
+  suite documents at sampled positions. Decision 0015.
+- M9 step 3: XMLBench writes the 50 MB document to a temp file and runs each
+  mode in a fresh child process; pull/push/stream/tree measured with live and
+  peak RSS; 4x scaling check (3.8x, under 8x). docs/PERF.md records the
+  numbers and the memory analysis.
+- M9 step 4: test-only code (MiniXML, ConformanceCatalog, ConformanceHarness)
+  moved to a non-product XMLConformanceKit target; Placeholder.swift deleted.
+- M9 step 5: XMLParser.swift (1449), Scanner.swift (719), Encoding.swift
+  (720), DTDReader.swift (540), XMLInput.swift (458) split by concern into
+  extension files; every source file under 400 lines; behavior identical
+  (308 tests, conformance 2001/2001).
+- M9 step 6: STATUS.md, README (incremental API, Codable options, memory
+  wording, examples verified by test), CHANGELOG 0.2.0, tag v0.2.0.

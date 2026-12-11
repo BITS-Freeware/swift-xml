@@ -5,6 +5,7 @@
 // Each test runs the code the README shows, so the documentation cannot
 // drift from the API.
 
+import Foundation
 import Testing
 @testable import XML
 
@@ -48,6 +49,50 @@ struct ReadmeTests {
         #expect(xml.contains("<name>alice</name>"))
         let back = try XMLDecoder().decode(Person.self, from: xml)
         #expect(back == p)
+    }
+
+    @Test func streamingExample() throws {
+        // The README's streaming example: feed chunks (splitting a token),
+        // finish, and drain. The events must match the whole-buffer parse.
+        let xml = "<greeting>hello</greeting>"
+        let bytes = Array(xml.utf8)
+        let parser = XMLStreamParser()
+        parser.feed(Array(bytes[0..<5]))   // "<gret"
+        parser.feed(Array(bytes[5...]))    // "ing>hello</greeting>"
+        parser.finish()
+        var events: [XMLEvent] = []
+        var steps = 0
+        while steps < 1000 {
+            steps += 1
+            if let e = try parser.next() { events.append(e); continue }
+            if parser.isPaused { continue }
+            break
+        }
+        let reference = try XMLParser(bytes: bytes).events()
+        #expect(events == reference)
+        #expect(events.contains { if case .elementStart(let n, _) = $0 { n == "greeting" } else { false } })
+    }
+
+    @Test func codableOptionsExample() throws {
+        // The README's Codable-options example: an attribute-mapped key, an
+        // ISO 8601 date, and a dictionary.
+        struct Record: Codable, Equatable {
+            var id: String
+            var scores: [String: Int]
+            var when: Date
+        }
+        let r = Record(id: "a1", scores: ["x": 1, "y": 2],
+                       when: Date(timeIntervalSince1970: 1765400000))
+        let enc = XMLEncodeOptions(nodeStrategy: ["id": .attribute],
+                                   dateEncodingStrategy: .iso8601)
+        let xml = try XMLEncoder(rootName: "record", options: enc).encode(r)
+        #expect(xml.contains("id=\"a1\""))
+        #expect(xml.contains("<scores>"))
+        #expect(xml.contains("<x>1</x>"))
+        let dec = XMLDecodeOptions(nodeStrategy: ["id": .attribute],
+                                   dateDecodingStrategy: .iso8601)
+        let back = try XMLDecoder(options: dec).decode(Record.self, from: xml)
+        #expect(back == r)
     }
 
     @Test func externalEntitiesAreOffByDefault() throws {

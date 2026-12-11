@@ -1,15 +1,22 @@
 # Status
 
-- **Current milestone:** M9 (close the gaps, 0.2.0); see ROADMAP.md. M0 to M8 done, v0.1.0 tagged.
-- **Last done:** 2026-12-11: M9 step 1 — Codable options (attribute versus element mapping, text-content key, Date and Data strategies) and `[String: T]` dictionaries with a key-order choice; 19 new tests, 305 total; conformance 2001/2001; decision 0014; check.sh OK.
-- **Next step:** M9 step 2 — chunked input (`feed`/`finish`), conformance run three ways, the byte-split test.
+- **Current milestone:** M9 (close the gaps, 0.2.0) — complete; v0.2.0 tagged.
+- **Last done:** 2026-12-12: M9 done. Step 1 Codable options and dictionaries
+  (decision 0014); step 2 chunked input with `feed`/`finish`, mid-token
+  pause/resume, three-way conformance, and the byte-split test (decision
+  0015); step 3 file-based benchmark with per-process memory isolation;
+  step 4 test-only code moved to a non-product `XMLConformanceKit` target,
+  `Placeholder.swift` deleted; step 5 every source file split under 400 lines
+  with identical behavior; step 6 STATUS/README/CHANGELOG and the v0.2.0 tag.
+- **Next step:** nothing in the roadmap; see Needs the Maintainer.
 - **Blocked on:** nothing.
-- **Previous:** 2026-12-10: M9 added by review of v0.1.0; v0.1.0 tagged on green CI (commit 6a9e7e2).
 
 ## Needs the Maintainer
-- Nothing until M9 is done.
+- Move to BITS-Freeware when ready (the repository is public under MIT until
+  then).
 
 ## Log
 
-- 2026-12-11: M9 step 1 — Codable options and dictionaries; 19 tests; decision 0014; conformance 2001/2001; check.sh OK.
+- 2026-12-12: M9 steps 2-6 — chunked input, benchmark, XMLConformanceKit,
+  file splits, release docs, v0.2.0.
 - Older entries: see `docs/LOG.md`.
