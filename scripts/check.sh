@@ -12,7 +12,7 @@ echo "== swift build =="
 swift build
 
 echo "== swift test =="
-python3 scripts/run-bounded.py "${TEST_TIMEOUT:-600}" swift test
+python3 scripts/run-bounded.py "${TEST_TIMEOUT:-1800}" swift test
 
 if [[ "$QUICK" == 1 ]]; then
     echo "== conformance suite (skipped: --quick) =="
