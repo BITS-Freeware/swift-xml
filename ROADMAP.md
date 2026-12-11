@@ -66,3 +66,46 @@ Done when: the benchmark runs in `scripts/check.sh` and `docs/PERF.md` records t
 ## M8: Documentation and 0.1.0
 README API guide with examples verified against the real API by a test, `CHANGELOG.md`, and tag `v0.1.0`.
 Done when: the tag is pushed on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer.
+
+## M9: Close the gaps, 0.2.0
+
+A review of v0.1.0 (2026-12-11) found the conformance work sound: `expected-failures.txt` is empty, every canonical `OUTPUT` matches, and the billion-laughs test passes. It also found gaps against this roadmap and the README:
+
+- M6 promised dictionaries, attribute-versus-element options, a text-content option, and `Date` and `Data` strategies, with tests for each option. `XMLEncoder` and `XMLDecoder` have no options, no dictionary support, and 14 tests.
+- The README calls the parser streaming, but it takes the whole document as one `[UInt8]`. `docs/PERF.md` shows about 445 MiB peak for a 50 MB document on the pull API.
+- The shipped `XML` library carries test-only code: the conformance harness, the catalog reader, `MiniXML`, and a leftover `Placeholder.swift` with a public `enum XML`.
+- `XMLParser.swift` has 1,273 lines and `Scanner.swift` has 629, against the 400-line rule in `AGENTS.md`.
+- `STATUS.md` contradicts itself: the header says "M3 starting" while the body says every milestone is done.
+
+Do these steps in order. Each step is one or more green commits.
+
+1. **Codable, as M6 promised.** Each option gets a test, and each error gets a test.
+   - Add `XMLEncoder` and `XMLDecoder` options: a per-key node strategy that maps a key to an attribute or a child element; a text-content key for an element's character data; `dateEncodingStrategy` and `dateDecodingStrategy` (ISO 8601, seconds since 1970, a custom closure); and `dataEncodingStrategy` and `dataDecodingStrategy` (base64, custom).
+   - Add `[String: T]` dictionaries, encoded as one element per entry, with a key-ordering choice so output is deterministic.
+   - Add tests for each option and each error.
+   - Add a nested model that round-trips with attributes, text content, a dictionary, dates, and data together.
+   - Record the design in a decision.
+2. **Incremental input.** The parser reads bytes in chunks, so memory follows nesting depth and the largest single token, not document size.
+   - Add a byte-source protocol with implementations for `[UInt8]`, `Data`, and a file read in 64 KiB chunks.
+   - Add a push-style `feed(_:)` and `finish()` that can stop mid-token and resume.
+   - Keep `init(bytes:)` as a convenience over the new source.
+   - The conformance harness runs every case three ways: as one buffer, fed in 1-byte chunks, and fed in 7-byte chunks. All three must give identical events and outcomes.
+   - Add a unit test that splits every suite document at every byte position up to 2 KB, and gets the same events as the whole-buffer parse.
+   - Record the design in a decision.
+3. **Prove the memory.** `XMLBench` writes its 50 MB document to a temporary file first, then measures the pull and push APIs reading from that file through the chunked source.
+   - Record peak RSS above the baseline in `docs/PERF.md`.
+   - It must stay under 32 MiB for pull and push.
+   - Add a scaling check that 4 times the input takes less than 8 times the time.
+   - Measure in a release build.
+4. **A clean library.**
+   - Move `ConformanceHarness.swift`, `ConformanceCatalog.swift`, and `MiniXML.swift` into a non-product target, `XMLConformanceKit`. The tests and the `XMLConformance` executable use it.
+   - Delete `Placeholder.swift`.
+   - Nothing in the `XML` product's public API exists only for tests.
+5. **Files under 400 lines.** Split `XMLParser.swift` and `Scanner.swift` by concern, for example tags, attributes, references, the DTD hand-off, and the prolog. Behavior stays the same: conformance, unit tests, and canonical output must be identical before and after.
+6. **Status and release.**
+   - Rewrite `STATUS.md` under 60 lines, and move older log lines to `docs/LOG.md`.
+   - Update the README: the incremental API, the Codable options, and accurate wording about memory. Verify every example by a test.
+   - Add a `CHANGELOG.md` entry for 0.2.0.
+   - Tag `v0.2.0` on a commit whose CI is green on both platforms.
+
+Done when: every M6 option and dictionaries are implemented and tested; conformance passes all three ways with `expected-failures.txt` still empty; the byte-split test passes; `docs/PERF.md` shows pull and push under 32 MiB above baseline from a file; the `XML` product has no test-only public API; every source file is under 400 lines; and `v0.2.0` is tagged on green CI. Then list "Move to BITS-Freeware" under Needs the Maintainer.
