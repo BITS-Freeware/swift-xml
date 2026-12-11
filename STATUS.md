@@ -42,10 +42,6 @@ OK: consistent with expected-failures.txt (2585 listed)
 
 
 
-## Needs the Maintainer
-
-- Nothing yet.
-
 ## Log
 
 - 2026-12-10: M3 — ATTLIST default required; S after SYSTEM/PUBLIC; nested PE name fragments; 6 cases fixed; 3 unit tests; conformance 1985/2001; 16 expected-failures.
