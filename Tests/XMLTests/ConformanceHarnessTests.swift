@@ -1,5 +1,6 @@
 import XCTest
-@testable import XML
+import XML
+import XMLConformanceKit
 
 final class ConformanceHarnessTests: XCTestCase {
     private let root = "Tests/Conformance/xmlconf"

@@ -3,6 +3,7 @@
 
 import Testing
 @testable import XML
+import XMLConformanceKit
 
 /// Parse a UTF-8 string into a parser.
 private func parser(_ s: String) throws -> XMLParser {

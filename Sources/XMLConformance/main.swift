@@ -11,6 +11,7 @@
 
 import Foundation
 import XML
+import XMLConformanceKit
 
 var args = Array(CommandLine.arguments.dropFirst())
 var root = "Tests/Conformance/xmlconf"

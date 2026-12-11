@@ -8,6 +8,7 @@
 // the `xml:base` stack so each `TEST`'s `URI` resolves to a real file.
 
 import Foundation
+import XML
 
 /// One conformance test case, as described by a `TEST` element in the catalog.
 public struct ConformanceCase {
@@ -41,6 +42,29 @@ public struct ConformanceCase {
     /// typo in the vendored suite for the `hst-bh` cases), it falls back to
     /// the entity file's own directory.
     public let relativePath: String
+
+    /// A public initializer so cases can be constructed outside the module
+    /// (the memberwise initializer is internal).
+    public init(id: String, type: String, uri: String, base: String,
+                entities: String, output: String?, output3: String?,
+                namespaces: Bool, recommendation: String, version: String?,
+                edition: String?, sections: String, description: String,
+                relativePath: String) {
+        self.id = id
+        self.type = type
+        self.uri = uri
+        self.base = base
+        self.entities = entities
+        self.output = output
+        self.output3 = output3
+        self.namespaces = namespaces
+        self.recommendation = recommendation
+        self.version = version
+        self.edition = edition
+        self.sections = sections
+        self.description = description
+        self.relativePath = relativePath
+    }
 }
 
 public enum ConformanceError: Error, Equatable {

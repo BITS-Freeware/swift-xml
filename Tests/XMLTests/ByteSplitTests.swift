@@ -16,7 +16,8 @@
 
 import Foundation
 import Testing
-@testable import XML
+import XML
+import XMLConformanceKit
 
 /// Positions to split each document at, beyond the endpoints.
 private let splitOffsets = [1, 2, 3, 5, 7, 13, 64, 100, 255, 256, 511, 1000, 2000]

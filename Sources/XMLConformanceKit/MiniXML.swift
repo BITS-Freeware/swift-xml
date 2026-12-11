@@ -7,6 +7,7 @@
 // validate well-formedness beyond what is needed to read the catalog.
 
 import Foundation
+import XML
 
 /// A single XML node, as read by `MiniXML`.
 public struct MiniNode {

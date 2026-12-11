@@ -8,8 +8,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "XML", path: "Sources/XML"),
-        .executableTarget(name: "XMLConformance", dependencies: ["XML"], path: "Sources/XMLConformance"),
+        // Test-only support: the conformance harness, the suite catalog
+        // reader, and the minimal XML reader they use. NOT a product — the
+        // shipped XML library carries no test-only code.
+        .target(name: "XMLConformanceKit", dependencies: ["XML"], path: "Sources/XMLConformanceKit"),
+        .executableTarget(name: "XMLConformance", dependencies: ["XML", "XMLConformanceKit"], path: "Sources/XMLConformance"),
         .executableTarget(name: "XMLBench", dependencies: ["XML"], path: "Sources/XMLBench"),
-        .testTarget(name: "XMLTests", dependencies: ["XML"], path: "Tests/XMLTests"),
+        .testTarget(name: "XMLTests", dependencies: ["XML", "XMLConformanceKit"], path: "Tests/XMLTests"),
     ]
 )

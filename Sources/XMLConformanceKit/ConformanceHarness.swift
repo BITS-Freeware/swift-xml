@@ -13,6 +13,7 @@
 // So the list can only ever shrink.
 
 import Foundation
+import XML
 
 /// What a parser reports for one conformance case.
 public enum ConformanceOutcome {

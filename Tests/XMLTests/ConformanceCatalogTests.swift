@@ -1,5 +1,6 @@
 import XCTest
-@testable import XML
+import XML
+import XMLConformanceKit
 
 final class ConformanceCatalogTests: XCTestCase {
     private func load() throws -> [ConformanceCase] {
