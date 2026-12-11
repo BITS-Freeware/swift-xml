@@ -9,6 +9,7 @@ let package = Package(
     targets: [
         .target(name: "XML", path: "Sources/XML"),
         .executableTarget(name: "XMLConformance", dependencies: ["XML"], path: "Sources/XMLConformance"),
+        .executableTarget(name: "XMLBench", dependencies: ["XML"], path: "Sources/XMLBench"),
         .testTarget(name: "XMLTests", dependencies: ["XML"], path: "Tests/XMLTests"),
     ]
 )

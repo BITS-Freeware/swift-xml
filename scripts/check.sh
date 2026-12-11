@@ -21,6 +21,13 @@ else
     swift run -c release XMLConformance
 fi
 
-# M7 will add a benchmark here, skipped under --quick.
+# M7 benchmark: parse a 50 MB generated document with the pull, push, and
+# tree APIs; skipped under --quick.
+if [[ "$QUICK" == 1 ]]; then
+    echo "== benchmark (skipped: --quick) =="
+else
+    echo "== benchmark =="
+    swift run -c release XMLBench
+fi
 
 echo "OK"
