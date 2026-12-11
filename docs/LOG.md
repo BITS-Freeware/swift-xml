@@ -92,3 +92,13 @@ Older per-push log lines moved here from STATUS.md (2026-12-10).
 - **Last done:** 2026-12-08: M3 — parameter-entity DTD parsing: space required before '%' (not-wf-sa-165/175, o-p72fail1 rejected), internal entity VALUES rejecting illegal chars (FFFF); attribute-default values now expand parameter entity references (not blanket '&' rejection); stale expected-failures removed; conformance 1702/2002 (valid 570/729, invalid 138/229, error 21/27, not-wf 973/1017); 300 expected-failures; harness OK.
 - **Last done:** M3 attempt reverted — internal entity values containing markup (e.g. `<foo>`, `<e/>`) are valid per 4.3.2; not-wf-sa-090/092/103 and valid-sa-024/053/086/087/140/141 all kept. Decision: docs/decisions/0008-entity-value-markup.md. Previous: M3 — undefined entities in internal entity values rejected (CDATA/predefined refs skipped); 2 stale entries removed; conformance 1660/2002.
 - **Last done:** M3 content-model validation — rejected operator-after-operator (e.g. `(doc*?)`); conformance 1661/2002 (341 expected-failures); not-wf-sa-138 removed. Previous: M3 attempt reverted — internal entity values may contain markup; decision 0008.
+
+## 2026-12-11 (M9, from STATUS.md)
+
+- M2 done: namespace well-formedness enforced; conformance 1425/2312; 887 expected failures.
+- M3 done: unified DTD reader (decision 0012), canonical output all matches, error cases out of the gate (decision 0013), quadratic blow-up test; conformance 2001/2001; expected-failures.txt EMPTY.
+- M4/M5 done: namespaces; tree, queries, serializer; 10,000-document seeded round-trip property test.
+- M6 done: XMLEncoder/XMLDecoder basic bridge; errors carry the element path.
+- M7 done: XMLBench 50 MB document, pull/push/tree; docs/PERF.md numbers.
+- M8 done: README guide (7 verified examples), CHANGELOG.md, tag v0.1.0 on green CI (commit 6a9e7e2).
+- 2026-12-11: M9 added by review of v0.1.0; v0.1.0 tagged; M9 step 1 (Codable options and dictionaries) done.
