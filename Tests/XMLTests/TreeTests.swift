@@ -98,6 +98,75 @@ struct QueryTests {
     }
 }
 
+@Suite("Round-trip")
+struct RoundTripTests {
+    /// A seeded pseudo-random generator (LCG) so the test is deterministic.
+    private struct Rng {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return state
+        }
+        mutating func below(_ n: Int) -> Int { Int(next() % UInt64(n)) }
+    }
+
+    /// Generate a random well-formed document.
+    private func randomDocument(_ rng: inout Rng, depth: Int) -> String {
+        let name = "e\(rng.below(5))"
+        var attrs = ""
+        let attrCount = rng.below(3)
+        for i in 0..<attrCount {
+            attrs += " a\(i)=\"v\(rng.below(100))\""
+        }
+        if depth <= 0 || rng.below(4) == 0 {
+            // Leaf: text or empty.
+            if rng.below(2) == 0 {
+                return "<\(name)\(attrs)>text\(rng.below(50))</\(name)>"
+            }
+            return "<\(name)\(attrs)/>"
+        }
+        var children = ""
+        let childCount = 1 + rng.below(3)
+        for _ in 0..<childCount {
+            children += randomDocument(&rng, depth: depth - 1)
+        }
+        return "<\(name)\(attrs)>\(children)</\(name)>"
+    }
+
+    @Test func roundTripHoldsForSeededRandomDocuments() {
+        // The round-trip property: parse -> tree -> canonical serialize ->
+        // parse again yields the same canonical form. 10,000 seeded
+        // documents (M5 Done-when).
+        var rng = Rng(state: 0x5EED)
+        var failures = 0
+        for i in 0..<10_000 {
+            let depth = 1 + rng.below(4)
+            let xml = randomDocument(&rng, depth: depth)
+            do {
+                let events = try treeEvents(xml)
+                let doc = Document(events: events)
+                let canonical1 = Serializer.serialize(doc, options: SerializeOptions(canonical: true))
+                // Re-parse the canonical form and serialize again.
+                let events2 = try treeEvents(canonical1)
+                let doc2 = Document(events: events2)
+                let canonical2 = Serializer.serialize(doc2, options: SerializeOptions(canonical: true))
+                if canonical1 != canonical2 {
+                    failures += 1
+                    if failures <= 3 {
+                        Issue.record("document \(i) did not round-trip: \(xml)")
+                    }
+                }
+            } catch {
+                failures += 1
+                if failures <= 3 {
+                    Issue.record("document \(i) failed to parse: \(xml) (\(error))")
+                }
+            }
+        }
+        #expect(failures == 0)
+    }
+}
+
 @Suite("Serializer")
 struct SerializerTests {
     @Test func canonicalOutputMatchesCanonicalWriter() throws {
