@@ -97,6 +97,14 @@ extension DTDReader {
             }
             if let dv = defaultValue {
                 try validateAttributeDefaultEntities(dv)
+                // A default value is scanned as attribute-value text
+                // (§3.3.3, [11]): its character references are resolved to
+                // their characters before the value is stored, so canonical
+                // output carries the resolved text (ibm32v03).
+                let resolved = try DTDValueText.expandCharRefs(dv)
+                attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
+                                           type: type, defaultValue: resolved, defaultKind: defaultKind))
+                continue
             }
             attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))

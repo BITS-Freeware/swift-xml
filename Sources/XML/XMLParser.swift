@@ -432,9 +432,10 @@ public final class XMLParser {
             }
         }
         // Default attribute values (§3.2.2): a declared attribute the
-        // element does not specify takes its DTD default. #FIXED values
-        // override a specified value (a violation is a validity error, not
-        // well-formedness, so the declared value wins in canonical output).
+        // element does not specify takes its DTD default. A #FIXED value
+        // that a specified attribute contradicts is a validity error, not a
+        // well-formedness one, so the specified value is kept in the event
+        // stream (the suite's canonical OUTPUT does the same, ibm41i02).
         // A default value is normalized like a specified one (§3.3.3): for
         // a non-CDATA type, whitespace runs collapse and the ends are
         // stripped (valid-sa-096).
@@ -445,14 +446,6 @@ public final class XMLParser {
             }
             for decl in decls where !attrs.contains(where: { $0.name == decl.attrName }) {
                 if decl.defaultValue != nil {
-                    attrs.append(XMLAttribute(name: decl.attrName, value: normalizedDefault(decl)))
-                }
-            }
-            for decl in decls where decl.defaultKind == "FIXED" {
-                if decl.defaultValue != nil,
-                   let i = attrs.firstIndex(where: { $0.name == decl.attrName }) {
-                    attrs[i] = XMLAttribute(name: decl.attrName, value: normalizedDefault(decl))
-                } else if decl.defaultValue != nil {
                     attrs.append(XMLAttribute(name: decl.attrName, value: normalizedDefault(decl)))
                 }
             }
