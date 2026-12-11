@@ -37,6 +37,68 @@ public struct CanonicalWriter {
     /// DOCTYPE and the XML declaration are not part of canonical output and
     /// are skipped.
     public static func serialize(_ events: [XMLEvent]) -> String {
+        serialize(events, notations: [:], rootName: nil)
+    }
+
+    /// Serialize a sequence of events to the suite's second canonical form
+    /// (sun/cxml.html): when the DTD declares notations, a DOCTYPE listing
+    /// them comes first — `<!DOCTYPE name [` then one declaration per
+    /// notation in lexicographic order (`<!NOTATION Name SYSTEM 'id'>` or
+    /// `<!NOTATION Name PUBLIC 'pubid' 'sysid'>`, literals single-quoted),
+    /// then `]>` and a newline, then the first-form body. A DTD with no
+    /// notations gets no DOCTYPE (ibm32v03).
+    public static func serialize(_ events: [XMLEvent],
+                                 notations: [String: NotationDecl],
+                                 rootName: String?,
+                                 prologPIs: [(target: String, text: String)] = []) -> String {
+        var out = ""
+        // Internal-subset PIs come first (ibm28v02: `<?sound ...?>` sits
+        // inside the internal subset and is emitted before the DOCTYPE).
+        for pi in prologPIs {
+            out += "<?" + pi.target + " " + pi.text + "?>"
+        }
+        if !notations.isEmpty, let rootName {
+            out += "<!DOCTYPE " + rootName + " [\n"
+            for name in notations.keys.sorted() {
+                guard let d = notations[name] else { continue }
+                out += "<!NOTATION " + name
+                if let pub = d.publicId, let sys = d.systemId {
+                    out += " PUBLIC '" + normalizePubid(pub) + "' '" + sys + "'"
+                } else if let pub = d.publicId {
+                    out += " PUBLIC '" + normalizePubid(pub) + "'"
+                } else if let sys = d.systemId {
+                    out += " SYSTEM '" + sys + "'"
+                }
+                out += ">\n"
+            }
+            out += "]>\n"
+        }
+        out += serializeBody(events)
+        return out
+    }
+
+    /// Normalize a public identifier for output (§4.2.2): each run of
+    /// whitespace becomes a single space, and leading/trailing whitespace
+    /// is stripped. A public ID spanning source lines collapses to one line
+    /// (notation01).
+    static func normalizePubid(_ raw: String) -> String {
+        var out = ""
+        var inSpace = false
+        for scalar in raw.unicodeScalars {
+            if scalar == " " || scalar == "\t" || scalar == "\r" || scalar == "\n" {
+                inSpace = true
+                continue
+            }
+            if inSpace, !out.isEmpty { out.append(" ") }
+            inSpace = false
+            out.unicodeScalars.append(scalar)
+        }
+        return out
+    }
+
+    /// The first-form body: the document element and its PIs, with
+    /// comments and the DOCTYPE dropped.
+    static func serializeBody(_ events: [XMLEvent]) -> String {
         var out = ""
         for event in events {
             switch event {

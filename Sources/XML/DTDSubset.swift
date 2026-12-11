@@ -84,7 +84,10 @@ extension DTDReader {
                 continue
             }
             if input.matches([0x3C, 0x3F]) { // PI allowed in internal subsets
-                _ = try input.readPIInput()
+                let pi = try input.readPIInput()
+                // Internal-subset PIs are kept for the canonical writer's
+                // second form (ibm28v02).
+                dtd.prologPIs.append(pi)
                 continue
             }
             if input.peek() == 0x5D { // ']' — end of internal subset

@@ -68,6 +68,14 @@ public final class XMLParser {
     private var started = false
     private var trailingChecked = false
     private var dtd: DTD?
+    /// The DTD's notation declarations and root element name, for the
+    /// canonical writer's second-form output (sun/cxml.html: a DOCTYPE
+    /// listing every declared notation). `nil` until the DOCTYPE is parsed.
+    public var dtdNotations: [String: NotationDecl] = [:]
+    public var dtdRootName: String?
+    /// Internal-subset processing instructions, in source order, for the
+    /// canonical writer's second form (ibm28v02).
+    public var dtdPrologPIs: [(target: String, text: String)] = []
     /// The version declared by the document's XML declaration, or `"1.0"` if
     /// no XML declaration is present (the default). Used to validate that an
     /// external entity's text declaration declares the same version.
@@ -207,6 +215,9 @@ public final class XMLParser {
                     }
                     try reader.validateSubsetDTD()
                     dtd = reader.dtd
+                    dtdNotations = reader.dtd.notations
+                    dtdRootName = reader.dtd.rootName
+                    dtdPrologPIs = reader.dtd.prologPIs
                     let bottom = reader.input.bottom
                     adoptUnifiedPosition(bottom)
                     continue

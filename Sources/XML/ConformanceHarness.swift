@@ -92,10 +92,12 @@ public struct RealParser: ConformanceParser {
             // first (James Clark) has no DTD; the second (Sun) adds a
             // DOCTYPE listing the notation declarations; the third adds the
             // attribute defaults. A case whose OUTPUT begins with `<!DOCTYPE`
-            // is in the second or third form and is not compared here — the
-            // parser does not yet reconstruct the declaration list — so it
-            // is skipped rather than reported as a difference.
-            if let output = c.output, !canonicalFormIsSecondOrThird(root: root, c: c, output: output) {
+            // is in the second or third form. The second form lists the DTD's
+            // notation declarations in a DOCTYPE; the writer reconstructs it
+            // from the parser's DTD. The third form (attribute defaults and
+            // unparsed entities) is not produced yet, so a case whose OUTPUT
+            // needs it is skipped rather than reported as a difference.
+            if let output = c.output {
                 // The OUTPUT path is relative to the case's xml:base, which
                 // the catalog already resolved into `relativePath`'s leading
                 // directories; resolve against the case's own directory when
@@ -110,7 +112,10 @@ public struct RealParser: ConformanceParser {
                 guard let expected = try? String(contentsOfFile: outPath, encoding: .utf8) else {
                     return .rejected("could not read canonical OUTPUT file: " + output)
                 }
-                let canonical = CanonicalWriter.serialize(events)
+                let canonical = CanonicalWriter.serialize(events,
+                                                           notations: parser.dtdNotations,
+                                                           rootName: parser.dtdRootName,
+                                                           prologPIs: parser.dtdPrologPIs)
                 if canonical != expected {
                     return .rejected("M3: canonical output differs")
                 }

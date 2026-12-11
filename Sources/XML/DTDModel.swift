@@ -58,10 +58,10 @@ struct AttributeDecl {
 }
 
 /// A notation declaration.
-struct NotationDecl {
-    let name: String
-    let systemId: String?
-    let publicId: String?
+public struct NotationDecl {
+    public let name: String
+    public let systemId: String?
+    public let publicId: String?
 }
 
 /// The parsed DTD (internal subset).
@@ -73,6 +73,12 @@ struct DTD {
 
     /// The root element name from the DOCTYPE, if any.
     var rootName: String?
+
+    /// Processing instructions found in the DOCTYPE's internal subset, in
+    /// source order. The suite's second canonical form keeps them before
+    /// the DOCTYPE block (ibm28v02: `<?sound ...?>` inside the internal
+    /// subset is emitted first).
+    var prologPIs: [(target: String, text: String)] = []
 
     /// True when the DTD contains a parameter entity reference. Per the
     /// XML errata (E13), an internal PE reference makes an undeclared
