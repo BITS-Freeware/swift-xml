@@ -198,8 +198,14 @@ extension DTDReader {
                 if rest.hasPrefix("#") {
                     var j = value.index(after: i)
                     j = value.index(after: j) // skip '#'
-                    if rest.hasPrefix("#x") { j = value.index(after: j) }
-                    while j < value.endIndex && (value[j].isNumber || "abcdefABCDEF".contains(value[j])) {
+                    let isHex = rest.hasPrefix("#x") || rest.hasPrefix("#X")
+                    if isHex { j = value.index(after: j) }
+                    // A decimal character reference accepts only digits; a
+                    // hex one accepts digits and a-f. Accepting a-f in a
+                    // decimal reference is a malformed reference (ibm66n01:
+                    // `&#002f;` is decimal but contains 'f').
+                    while j < value.endIndex,
+                          value[j].isNumber || (isHex && "abcdefABCDEF".contains(value[j])) {
                         j = value.index(after: j)
                     }
                     if j >= value.endIndex || value[j] != ";" {

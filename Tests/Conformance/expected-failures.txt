@@ -1,5 +1,3 @@
-ibm-not-wf-P66-ibm66n01.xml: M3: DTD validation not fully implemented
 rmt-e2e-18: M2/M3: not yet parsed
-rmt-e2e-34: M3: DTD validity not yet validated
 rmt-ns10-005: M3: DTD validation not fully implemented
 rmt-ns10-006: M3: DTD validation not fully implemented
