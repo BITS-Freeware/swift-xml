@@ -110,6 +110,9 @@ public struct CanonicalWriter {
                 continue
             case .elementStart(let name, let attributes):
                 out += startTag(name: name, attributes: attributes)
+            case .elementStartResolved(let name, _, _, let attributes):
+                // Canonical output uses the name as written.
+                out += startTag(name: name, attributes: attributes)
             case .elementEnd(let name):
                 out += "</" + name + ">"
             case .text(let text):

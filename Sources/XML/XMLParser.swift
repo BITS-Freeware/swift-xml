@@ -241,7 +241,7 @@ public final class XMLParser {
             }
             // The root element start tag.
             let tag = try readStartTag()
-            try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
+            let ns = try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
             if tag.selfClosing {
                 phase = .done
                 popNamespaceScope()
@@ -250,7 +250,7 @@ public final class XMLParser {
                 phase = .body
                 elementStack.append(tag.name)
             }
-            return .elementStart(name: tag.name, attributes: tag.attributes)
+            return makeElementStart(tag: tag, ns: ns)
         }
     }
 
@@ -346,7 +346,7 @@ public final class XMLParser {
                 }
                 // Element start tag.
                 let tag = try readStartTag()
-                try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
+                let ns = try checkNamespacesAndPushScope(name: tag.name, attributes: tag.attributes)
                 if tag.selfClosing {
                     popNamespaceScope()
                     pending.append(.elementEnd(name: tag.name))
@@ -357,7 +357,7 @@ public final class XMLParser {
                     }
                     elementStack.append(tag.name)
                 }
-                return .elementStart(name: tag.name, attributes: tag.attributes)
+                return makeElementStart(tag: tag, ns: ns)
             case 0x26: // '&'
                 return try readEntityOrCharRef()
             default:
@@ -1053,7 +1053,8 @@ public final class XMLParser {
     /// Check the namespace well-formedness constraints for a start tag and
     /// push the element's namespace scope. The scope is the parent scope plus
     /// the `xmlns` / `xmlns:prefix` attributes on this element.
-    private func checkNamespacesAndPushScope(name: String, attributes: [XMLAttribute]) throws {
+    @discardableResult
+    private func checkNamespacesAndPushScope(name: String, attributes: [XMLAttribute]) throws -> (namespaceURI: String?, localName: String?) {
         // When namespace processing does not apply (the catalog's
         // NAMESPACE='no' cases), names are plain Names — already validated as
         // Names by the scanner — and no namespace well-formedness rules are
@@ -1061,7 +1062,7 @@ public final class XMLParser {
         // element stack, then return.
         guard config.namespaceAware else {
             nsStack.append([:])
-            return
+            return (nil, nil)
         }
 
         // 1. Validate the element name as a QName.
@@ -1143,6 +1144,7 @@ public final class XMLParser {
         //    own declarations are in scope for the element, so look up in the
         //    new scope (which includes them). The `xml` and `xmlns` prefixes
         //    are always bound (implicit), so they are always considered bound.
+        var elementNS = ""
         if let p = prefixOf(name) {
             // NE13c: an element must not have the prefix `xmlns`.
             if p == "xmlns" {
@@ -1150,11 +1152,19 @@ public final class XMLParser {
                                       byteOffset: scanner.byteOffset,
                                       message: "element must not have the xmlns prefix")
             }
-            if p != "xml" && newScope[p] == nil {
-                throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
-                                      byteOffset: scanner.byteOffset,
-                                      message: "unbound element prefix \(p)")
+            if p == "xml" {
+                elementNS = Self.xmlNamespaceURI
+            } else {
+                guard let u = newScope[p] else {
+                    throw XMLParserError(code: .badName, line: scanner.line, column: scanner.column,
+                                          byteOffset: scanner.byteOffset,
+                                          message: "unbound element prefix \(p)")
+                }
+                elementNS = u
             }
+        } else if let d = newScope[""] {
+            // Unprefixed element: takes the default namespace in scope.
+            elementNS = d
         }
 
         // 4. Check that each attribute's prefix (if any) is bound, and that
@@ -1201,10 +1211,63 @@ public final class XMLParser {
 
         // 5. Push the new scope.
         nsStack.append(newScope)
+        return (elementNS, localPartOf(name))
     }
 
     /// Pop the namespace scope after an element end tag.
     private func popNamespaceScope() {
         if !nsStack.isEmpty { nsStack.removeLast() }
+    }
+
+    /// Build the element-start event. When namespace processing applies, the
+    /// element's resolved namespace URI and local name are attached and each
+    /// attribute's namespace is resolved from its prefix and the in-scope
+    /// declarations; otherwise the plain `elementStart` is emitted.
+    private func makeElementStart(tag: (name: String, attributes: [XMLAttribute], selfClosing: Bool),
+                                  ns: (namespaceURI: String?, localName: String?)) -> XMLEvent {
+        // Emit the resolved event only when namespace processing applies and
+        // the element actually carries namespace information (a prefix or a
+        // default namespace in scope). A plain unprefixed element with no
+        // namespace declarations keeps the simple `elementStart`, so the
+        // common case is unchanged.
+        // The element carries namespace information when its own name has a
+        // prefix, a default namespace is in scope, or any (non-declaration)
+        // attribute has a prefix.
+        let hasPrefixedAttr = tag.attributes.contains {
+            $0.name != "xmlns" && !$0.name.hasPrefix("xmlns:") && prefixOf($0.name) != nil
+        }
+        guard config.namespaceAware, let nsURI = ns.namespaceURI, let local = ns.localName,
+              !nsURI.isEmpty || prefixOf(tag.name) != nil || hasPrefixedAttr else {
+            return .elementStart(name: tag.name, attributes: tag.attributes)
+        }
+        // Resolve each attribute's namespace from the scope in effect for
+        // this element (nsStack.last is the scope pushed for it).
+        let scope = nsStack.last ?? [:]
+        var resolved: [XMLAttribute] = []
+        for attr in tag.attributes {
+            if attr.name == "xmlns" || attr.name.hasPrefix("xmlns:") {
+                // Namespace declarations carry no resolved namespace here.
+                resolved.append(XMLAttribute(name: attr.name, value: attr.value,
+                                             namespaceURI: nil, localName: nil))
+                continue
+            }
+            let aNS: String
+            if let p = prefixOf(attr.name) {
+                if p == "xml" {
+                    aNS = Self.xmlNamespaceURI
+                } else if p == "xmlns" {
+                    aNS = Self.xmlnsNamespaceURI
+                } else {
+                    aNS = scope[p] ?? ""
+                }
+            } else {
+                // Unprefixed attribute: in no namespace.
+                aNS = ""
+            }
+            resolved.append(XMLAttribute(name: attr.name, value: attr.value,
+                                         namespaceURI: aNS, localName: localPartOf(attr.name)))
+        }
+        return .elementStartResolved(name: tag.name, namespaceURI: nsURI, localName: local,
+                                     attributes: resolved)
     }
 }

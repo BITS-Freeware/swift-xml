@@ -377,6 +377,94 @@ struct ParserXMLDeclTests {
     }
 }
 
+@Suite("XMLParser: namespace resolution")
+struct ParserNSResolutionTests {
+    // M4: prefixed names and attributes resolve to (namespace URI, local
+    // name); an unprefixed name in a default namespace takes that namespace;
+    // an unprefixed attribute is always in no namespace.
+
+    /// The first event of `s`, parsed with namespace processing on.
+    private func first(_ s: String) throws -> XMLEvent {
+        let ev = try events(s)
+        guard let first = ev.first else { Issue.record("no events"); throw ConformanceError.badCatalog }
+        return first
+    }
+
+    @Test func prefixedElementResolvesToNamespaceAndLocalName() throws {
+        let ev = try first("<h:table xmlns:h=\"http://www.w3.org/TR/html4/\"></h:table>")
+        guard case .elementStartResolved(_, let ns, let local, _) = ev else {
+            Issue.record("expected elementStartResolved, got \(ev)")
+            return
+        }
+        #expect(ns == "http://www.w3.org/TR/html4/")
+        #expect(local == "table")
+    }
+
+    @Test func unprefixedElementTakesDefaultNamespace() throws {
+        let ev = try first("<table xmlns=\"http://example.org/ns\"></table>")
+        guard case .elementStartResolved(_, let ns, let local, _) = ev else {
+            Issue.record("expected elementStartResolved, got \(ev)")
+            return
+        }
+        #expect(ns == "http://example.org/ns")
+        #expect(local == "table")
+    }
+
+    @Test func plainElementStaysUnresolved() throws {
+        // No namespace declarations: the simple elementStart is emitted.
+        let ev = try first("<a/>")
+        guard case .elementStart(let name, _) = ev else {
+            Issue.record("expected elementStart, got \(ev)")
+            return
+        }
+        #expect(name == "a")
+    }
+
+    @Test func prefixedAttributeResolvesToNamespaceAndLocalName() throws {
+        let ev = try first("<t xmlns:p=\"http://example.org/p\" p:a=\"1\"></t>")
+        guard case .elementStartResolved(_, _, _, let attrs) = ev else {
+            Issue.record("expected elementStartResolved, got \(ev)")
+            return
+        }
+        guard let a = attrs.first(where: { $0.name == "p:a" }) else {
+            Issue.record("no p:a attribute")
+            return
+        }
+        #expect(a.namespaceURI == "http://example.org/p")
+        #expect(a.localName == "a")
+    }
+
+    @Test func unprefixedAttributeIsInNoNamespace() throws {
+        // Even with a default namespace in scope, an unprefixed attribute is
+        // in no namespace (Namespaces in XML 1.0).
+        let ev = try first("<t xmlns=\"http://example.org/ns\" a=\"1\"></t>")
+        guard case .elementStartResolved(_, _, _, let attrs) = ev else {
+            Issue.record("expected elementStartResolved, got \(ev)")
+            return
+        }
+        guard let a = attrs.first(where: { $0.name == "a" }) else {
+            Issue.record("no a attribute")
+            return
+        }
+        #expect(a.namespaceURI == "")
+        #expect(a.localName == "a")
+    }
+
+    @Test func xmlPrefixResolvesToReservedNamespace() throws {
+        let ev = try first("<t xml:lang=\"en\"></t>")
+        guard case .elementStartResolved(_, _, _, let attrs) = ev else {
+            Issue.record("expected elementStartResolved, got \(ev)")
+            return
+        }
+        guard let a = attrs.first(where: { $0.name == "xml:lang" }) else {
+            Issue.record("no xml:lang attribute")
+            return
+        }
+        #expect(a.namespaceURI == "http://www.w3.org/XML/1998/namespace")
+        #expect(a.localName == "lang")
+    }
+}
+
 @Suite("XMLParser: namespace well-formedness boundary")
 struct ParserNS10BoundaryTests {
     // The conformance suite marks these documents `invalid` (well-formed), so
