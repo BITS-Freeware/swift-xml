@@ -101,7 +101,18 @@ extension DTDReader {
             attrs.append(AttributeDecl(elementName: elementName, attrName: attrName,
                                        type: type, defaultValue: defaultValue, defaultKind: defaultKind))
         }
-        dtd.attributes[elementName] = attrs
+        // A second ATTLIST for the same element merges into the first: the
+        // attributes it does not redeclare keep their declarations, and one
+        // it redeclares does NOT replace the earlier declaration — the first
+        // declaration is binding (valid-sa-045).
+        var existing = dtd.attributes[elementName] ?? []
+        for attr in attrs {
+            if existing.contains(where: { $0.attrName == attr.attrName }) {
+                continue // first declaration is binding
+            }
+            existing.append(attr)
+        }
+        dtd.attributes[elementName] = existing
     }
 
     /// Read a `#`-keyword default (`#REQUIRED`, `#IMPLIED`, or

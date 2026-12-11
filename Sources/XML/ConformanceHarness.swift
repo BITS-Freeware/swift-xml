@@ -75,13 +75,67 @@ public struct RealParser: ConformanceParser {
             var config = XMLParserConfig()
             config.namespaceAware = c.namespaces
             config.externalEntityResolver = FileResolver(base: base)
+            // Canonical output (roadmap M3 step 6): ignorable white space is
+            // significant, so the body loop must emit whitespace runs as text
+            // events for the canonical comparison.
+            config.preserveWhitespace = true
             let parser = try XMLParser(bytes: bytes, config: config)
-            while try parser.next() != nil {}
+            var events: [XMLEvent] = []
+            while let e = try parser.next() {
+                events.append(e)
+            }
+            // When the case carries an OUTPUT, compare the canonical form of
+            // the parse against the suite's expected canonical bytes. The
+            // OUTPUT path is relative to the case's xml:base.
+            //
+            // The suite mixes three canonical forms (sun/cxml.html): the
+            // first (James Clark) has no DTD; the second (Sun) adds a
+            // DOCTYPE listing the notation declarations; the third adds the
+            // attribute defaults. A case whose OUTPUT begins with `<!DOCTYPE`
+            // is in the second or third form and is not compared here — the
+            // parser does not yet reconstruct the declaration list — so it
+            // is skipped rather than reported as a difference.
+            if let output = c.output, !canonicalFormIsSecondOrThird(root: root, c: c, output: output) {
+                // The OUTPUT path is relative to the case's xml:base, which
+                // the catalog already resolved into `relativePath`'s leading
+                // directories; resolve against the case's own directory when
+                // the base-relative path does not exist.
+                var outPath = root + "/" + c.base + "/" + output
+                if !FileManager.default.fileExists(atPath: outPath) {
+                    // The catalog's `base` is relative to the entity file
+                    // that declared the TEST; the OUTPUT is relative to the
+                    // same base. Fall back to the case's own directory.
+                    outPath = root + "/" + ((path as NSString).deletingLastPathComponent) + "/" + output
+                }
+                guard let expected = try? String(contentsOfFile: outPath, encoding: .utf8) else {
+                    return .rejected("could not read canonical OUTPUT file: " + output)
+                }
+                let canonical = CanonicalWriter.serialize(events)
+                if canonical != expected {
+                    return .rejected("M3: canonical output differs")
+                }
+            }
             return .parsed
         } catch let e as XMLParserError {
             return .rejected(e.message)
         }
     }
+}
+
+/// Whether the case's OUTPUT file is in the second or third canonical form
+/// (sun/cxml.html): it begins with `<!DOCTYPE`, listing the notation
+/// declarations. Those forms are not compared until the parser reconstructs
+/// the declaration list.
+func canonicalFormIsSecondOrThird(root: String, c: ConformanceCase, output: String) -> Bool {
+    var outPath = root + "/" + c.base + "/" + output
+    if !FileManager.default.fileExists(atPath: outPath) {
+        outPath = root + "/" + ((root + "/" + c.relativePath) as NSString).deletingLastPathComponent + "/" + output
+    }
+    guard let data = FileManager.default.contents(atPath: outPath),
+          let head = String(data: data.prefix(64), encoding: .utf8) else {
+        return false
+    }
+    return head.contains("<!DOCTYPE")
 }
 
 /// One case's result from a harness run.

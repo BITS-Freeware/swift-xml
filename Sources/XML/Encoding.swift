@@ -107,7 +107,8 @@ extension Encoding {
         case .usAscii:
             scalars = try decodeUSASCII(bytes)
         }
-        return DecodedDocument(scalars: scalars, encoding: self)
+        return DecodedDocument(scalars: Encoding.normalizeLineEndings(scalars),
+                               encoding: self)
     }
 
     /// The number of bytes one scalar of value `c` occupies in this encoding.

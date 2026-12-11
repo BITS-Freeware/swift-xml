@@ -313,11 +313,13 @@ struct ParserWellFormednessTests {
     }
 
     @Test func trailingPIAfterRootIsAllowed() throws {
-        // A PI after the root element is well-formed.
+        // A PI after the root element is well-formed and is emitted as an
+        // event (the suite's canonical form keeps trailing PIs).
         let ev = try events("<a/> <?pi data?>")
         #expect(ev == [
             .elementStart(name: "a", attributes: []),
             .elementEnd(name: "a"),
+            .processingInstruction(target: "pi", text: "data"),
         ])
     }
 

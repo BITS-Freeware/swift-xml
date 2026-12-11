@@ -46,14 +46,16 @@ struct ScannerPositionTests {
     }
 
     @Test func crlfAdvancesLineOnce() {
+        // decode() normalizes line endings (§2.11): the CRLF pair is one
+        // LF scalar, so the scanner sees 'a', '\n', 'b'.
         var s = scan("a\r\nb")
         s.advance() // 'a'
-        s.advance() // '\r\n' (consumed as one line ending)
+        s.advance() // the normalized LF
         #expect(s.line == 2)
         #expect(s.column == 1)
-        #expect(s.byteOffset == 3) // 'a' (1) + '\r' (1) + '\n' (1)
+        #expect(s.byteOffset == 2) // 'a' (1) + '\n' (1)
         s.advance() // 'b'
-        #expect(s.byteOffset == 4)
+        #expect(s.byteOffset == 3)
     }
 
     @Test func loneCRAdvancesLine() {

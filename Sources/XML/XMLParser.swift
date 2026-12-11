@@ -122,6 +122,9 @@ public final class XMLParser {
             if !trailingChecked {
                 trailingChecked = true
                 try skipTrailing()
+                // skipTrailing may have queued trailing PIs; return them
+                // before reporting the end of the document.
+                if !pending.isEmpty { return pending.removeFirst() }
             }
             return nil
         }
@@ -409,13 +412,49 @@ public final class XMLParser {
                                       byteOffset: scanner.byteOffset,
                                       message: "xml:space value must be preserve or default")
             }
-            attrs.append(XMLAttribute(name: attrName, value: value))
+            // Attribute-value normalization (§3.3.3): for an attribute whose
+            // declared type is not CDATA, runs of whitespace collapse to one
+            // space and leading/trailing whitespace is removed.
+            let declaredType = dtd?.attributes[name]?.first(where: { $0.attrName == attrName })?.type
+            let normalized: String
+            if let t = declaredType, t != "CDATA" {
+                normalized = normalizeAttributeValue(value)
+            } else {
+                normalized = value
+            }
+            attrs.append(XMLAttribute(name: attrName, value: normalized))
             // Whitespace is required between attributes (S+ in the Att spec).
             // The next token must be whitespace, `>` or `/`; a name-start char
             // directly after an attribute value is not well-formed.
             if let n = scanner.peek(), Productions.isNameStartChar(n) {
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "whitespace required between attributes")
+            }
+        }
+        // Default attribute values (§3.2.2): a declared attribute the
+        // element does not specify takes its DTD default. #FIXED values
+        // override a specified value (a violation is a validity error, not
+        // well-formedness, so the declared value wins in canonical output).
+        // A default value is normalized like a specified one (§3.3.3): for
+        // a non-CDATA type, whitespace runs collapse and the ends are
+        // stripped (valid-sa-096).
+        if let decls = dtd?.attributes[name] {
+            func normalizedDefault(_ decl: AttributeDecl) -> String {
+                guard let dv = decl.defaultValue else { return "" }
+                return decl.type != "CDATA" ? normalizeAttributeValue(dv) : dv
+            }
+            for decl in decls where !attrs.contains(where: { $0.name == decl.attrName }) {
+                if decl.defaultValue != nil {
+                    attrs.append(XMLAttribute(name: decl.attrName, value: normalizedDefault(decl)))
+                }
+            }
+            for decl in decls where decl.defaultKind == "FIXED" {
+                if decl.defaultValue != nil,
+                   let i = attrs.firstIndex(where: { $0.name == decl.attrName }) {
+                    attrs[i] = XMLAttribute(name: decl.attrName, value: normalizedDefault(decl))
+                } else if decl.defaultValue != nil {
+                    attrs.append(XMLAttribute(name: decl.attrName, value: normalizedDefault(decl)))
+                }
             }
         }
         return (name, attrs, selfClosing)
@@ -452,6 +491,9 @@ public final class XMLParser {
     }
 
     /// After the root end tag only whitespace, comments and PIs may remain.
+    /// Trailing PIs are emitted as events (the suite's canonical form keeps
+    /// them: `CanonXML ::= Pi* element Pi*`, ibm27v02); comments are dropped
+    /// by the canonical writer and are not emitted here.
     private func skipTrailing() throws {
         while true {
             scanner.skipWhitespace()
@@ -462,8 +504,10 @@ public final class XMLParser {
             }
             if scanner.peek() == 0x3C, scanner.peekAt(1) == 0x3F {
                 // Validate the PI (rejects the reserved target `xml`, which
-                // would otherwise be a misplaced XML declaration).
-                _ = try scanner.readPI()
+                // would otherwise be a misplaced XML declaration), then emit
+                // it.
+                let (target, text) = try scanner.readPI()
+                pending.append(.processingInstruction(target: target, text: text))
                 continue
             }
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
@@ -500,6 +544,24 @@ public final class XMLParser {
     }
 
     // MARK: - Attribute values
+
+    /// Normalize an attribute value for a non-CDATA declared type (§3.3.3):
+    /// replace each run of whitespace with a single space and strip leading
+    /// and trailing whitespace.
+    private func normalizeAttributeValue(_ value: String) -> String {
+        var out = ""
+        var inSpace = false
+        for scalar in value.unicodeScalars {
+            if scalar == " " || scalar == "\t" || scalar == "\r" || scalar == "\n" {
+                inSpace = true
+                continue
+            }
+            if inSpace, !out.isEmpty { out.append(" ") }
+            inSpace = false
+            out.unicodeScalars.append(scalar)
+        }
+        return out
+    }
 
     private func readAttributeValue() throws -> String {
         guard let quote = scanner.peek(), quote == 0x22 || quote == 0x27 else { // '"' or '\''
@@ -545,6 +607,14 @@ public final class XMLParser {
                                       byteOffset: scanner.byteOffset,
                                       message: "illegal character in attribute value")
             }
+            // Attribute-value normalization (§3.3.3): a literal tab in an
+            // attribute value becomes a space before the value is stored,
+            // whatever the declared type (valid-sa-104).
+            if c == 0x09 {
+                value.append(" ")
+                scanner.advance()
+                continue
+            }
             value.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
         }
@@ -571,6 +641,17 @@ public final class XMLParser {
                                       byteOffset: scanner.byteOffset,
                                       message: "literal ']]>' not allowed in text")
             }
+            // Line-end normalization (§2.11): a CRLF pair and a lone CR each
+            // become a single LF in the text content. Inside an entity frame
+            // the text is replacement text, not source: a CR there came from
+            // a character reference in the DTD value and is preserved
+            // (valid-sa-068).
+            if c == 0x0D, entityStack.isEmpty {
+                scanner.advance()
+                if scanner.peek() == 0x0A { scanner.advance() }
+                text.unicodeScalars.append(xmlScalar(0x0A))
+                continue
+            }
             text.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
         }
@@ -592,6 +673,15 @@ public final class XMLParser {
     private func readWhitespaceRun() throws -> XMLEvent {
         var text = ""
         while let c = scanner.peek(), isWhitespace(c) {
+            // Line-end normalization (§2.11): a CRLF pair and a lone CR each
+            // become a single LF. Inside an entity frame the text is
+            // replacement text; a CR there is preserved (valid-sa-068).
+            if c == 0x0D, entityStack.isEmpty {
+                scanner.advance()
+                if scanner.peek() == 0x0A { scanner.advance() }
+                text.unicodeScalars.append(xmlScalar(0x0A))
+                continue
+            }
             text.unicodeScalars.append(xmlScalar(c))
             scanner.advance()
         }
@@ -746,7 +836,18 @@ public final class XMLParser {
                                       message: "bare & not allowed in attribute value")
             }
         }
-        return value.unicodeScalars.map { $0.value }
+        // An entity reference inside an attribute value is normalized like
+        // the value itself (§3.3.3): a line ending or tab in the replacement
+        // text becomes a single space (valid-sa-108).
+        var normalized = ""
+        for scalar in value.unicodeScalars {
+            if scalar == "\r" || scalar == "\n" || scalar == "\t" {
+                normalized.append(" ")
+            } else {
+                normalized.unicodeScalars.append(scalar)
+            }
+        }
+        return normalized.unicodeScalars.map { $0.value }
     }
 
     /// Read an entity or character reference as a standalone event.
@@ -818,6 +919,11 @@ public final class XMLParser {
                                   byteOffset: scanner.byteOffset,
                                   message: "entity expansion limit exceeded")
         }
+        // The replacement text is scanned as a document of its own. Its
+        // line endings are NOT normalized here: a CR in the value came from
+        // a character reference or a literal in the DTD and is text data
+        // (§2.11 normalizes the source document's line endings at decode
+        // time, not the entity's replacement text — valid-sa-068).
         let scalars = value.unicodeScalars.map { UInt32($0.value) }
         entityStack.append((name: name, scanner: scanner))
         entityElementDepths.append(elementStack.count)
@@ -849,6 +955,14 @@ public final class XMLParser {
             throw XMLParserError(code: .badExternalEntity, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset,
                                   message: "recursive reference to entity \(name)")
+        }
+        // Billion-laughs defence: an external parsed entity is an expansion
+        // like any other and counts against the same cap.
+        entityExpansionCount += 1
+        if entityExpansionCount > config.maxEntityExpansions {
+            throw XMLParserError(code: .limitExceeded, line: scanner.line, column: scanner.column,
+                                  byteOffset: scanner.byteOffset,
+                                  message: "entity expansion limit exceeded")
         }
         let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
         entityStack.append((name: name, scanner: scanner))

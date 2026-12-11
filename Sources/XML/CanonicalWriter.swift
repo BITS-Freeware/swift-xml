@@ -38,36 +38,38 @@ public struct CanonicalWriter {
     /// are skipped.
     public static func serialize(_ events: [XMLEvent]) -> String {
         var out = ""
-        var inElement = false
         for event in events {
             switch event {
             case .documentStart, .documentEnd, .doctypeStart, .doctypeEnd:
                 continue
+            case .comment:
+                // Comments are not part of the canonical grammar
+                // (CanonXML ::= Pi* element Pi*): they are dropped.
+                continue
             case .elementStart(let name, let attributes):
                 out += startTag(name: name, attributes: attributes)
-                inElement = true
             case .elementEnd(let name):
                 out += "</" + name + ">"
-                inElement = false
             case .text(let text):
                 out += escape(text, inAttribute: false)
             case .cdata(let content):
                 // CDATA contents are text; escape them like text.
                 out += escape(content, inAttribute: false)
-            case .comment(let content):
-                out += "<!--" + content + "-->"
             case .processingInstruction(let target, let text):
-                out += "<?" + target
-                if !text.isEmpty { out += " " + text }
-                out += "?>"
+                // PIs are kept, including those before the document element
+                // and after the root (CanonXML ::= Pi* element Pi*). The
+                // space between target and data is always present, even when
+                // the data is empty (`<?MyInstruct ?>`, ibm16v01).
+                out += "<?" + target + " " + text + "?>"
             case .entityRef, .charRef:
-                // Entity and character references are resolved by the parser;
-                // if any reach the writer, their resolved text was already
-                // emitted. Nothing to do.
+                // A character reference is resolved to its scalar and escaped
+                // like text (tab, LF and CR become &#9;, &#10;, &#13;).
+                if case .charRef(let v) = event, let scalar = Unicode.Scalar(v) {
+                    out += escape(String(Character(scalar)), inAttribute: false)
+                }
                 continue
             }
         }
-        _ = inElement
         return out
     }
 
@@ -90,7 +92,7 @@ public struct CanonicalWriter {
             case "&": out += "&amp;"
             case "<": out += "&lt;"
             case ">": out += "&gt;"
-            case "\"": out += inAttribute ? "&quot;" : "\""
+            case "\"": out += "&quot;"
             case "\t": out += "&#9;"
             case "\n": out += "&#10;"
             case "\r": out += "&#13;"

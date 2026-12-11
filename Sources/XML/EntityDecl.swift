@@ -226,7 +226,9 @@ extension DTDReader {
     /// replacement text is built at declaration time, and a PE declared in
     /// a frame that is popped before reference time must already be
     /// expanded. Nested references resolve recursively. A reference to an
-    /// external PE is left as written (its content is markup, not text).
+    /// external PE fetches the PE's content through the resolver and
+    /// includes it as text (its own references are not resolved; the
+    /// character references in it are expanded by the caller).
     mutating func resolvePEReferences(_ value: String) throws -> String {
         var result = ""
         var i = value.startIndex
@@ -257,11 +259,20 @@ extension DTDReader {
             }
             if let sub = decl.value {
                 result += try resolvePEReferences(sub)
+            } else if let systemId = decl.systemId {
+                // An external PE inside an entity value: its content is
+                // included as text (valid-not-sa-031). The fetched text is
+                // already line-end normalized by decode; its character
+                // references are expanded by the caller after this pass.
+                guard let resolver else {
+                    throw err(.badExternalEntity, "external parameter entity " + refName + " requires an externalEntityResolver")
+                }
+                let bytes = try resolver.resolve(systemId: systemId, publicId: decl.publicId)
+                let encoding = try Encoding.detectValidated(from: bytes)
+                let doc = try encoding.decode(bytes)
+                result += String(doc.scalars.compactMap { Unicode.Scalar($0) }.map { Character($0) })
             } else {
-                // External PE: its content is markup, not text; leave it.
-                result.append(value[i])
-                i = value.index(after: i)
-                continue
+                throw err(.unexpectedConstruct, "undefined parameter entity " + refName)
             }
             i = value.index(after: j)
         }
