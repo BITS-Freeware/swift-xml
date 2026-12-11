@@ -199,12 +199,11 @@ public final class XMLParser {
                     }
                     sawDoctype = true
                     // Unified DTD reader (decision 0012): one reader for the
-                    // internal and external subsets.
-                    var reader = DTDReader(input: DTDInput(scalars: scanner.scalars,
+                    // internal and external subset. The bottom frame reads the
+                    // document's own text through the scanner's window, so the
+                    // reader never copies the document (roadmap M9 step 2).
+                    var reader = DTDReader(input: DTDInput(window: scanner.window,
                                                            encoding: scanner.encoding,
-                                                           startIndex: scanner.index,
-                                                           startLine: scanner.line,
-                                                           startColumn: scanner.column,
                                                            baseURL: config.externalEntityResolver?.baseURL),
                                            resolver: config.externalEntityResolver,
                                            namespaceAware: config.namespaceAware,
@@ -219,8 +218,9 @@ public final class XMLParser {
                     dtdNotations = reader.dtd.notations
                     dtdRootName = reader.dtd.rootName
                     dtdPrologPIs = reader.dtd.prologPIs
-                    let bottom = reader.input.bottom
-                    adoptUnifiedPosition(bottom)
+                    // The DTD reader and the scanner share the window, so the
+                    // scanner's position is already past the DOCTYPE; no
+                    // position hand-off is needed.
                     continue
                 }
                 if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {

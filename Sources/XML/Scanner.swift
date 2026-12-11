@@ -3,18 +3,21 @@
 //
 // A forward-only scanner over a decoded XML document.
 //
-// The scanner works over the `[UInt32]` scalar array produced by the
-// encoding layer. It tracks the current position in terms of:
+// The scanner reads through an `InputWindow`: a growable, refillable buffer
+// of decoded scalars. For a whole-buffer parse the window holds the whole
+// document; for an incremental parse (`XMLStreamParser`) the window refills
+// from a `ByteSource` in chunks as the scanner reads, compacting consumed
+// scalars away so memory follows the input consumed, not the document size.
+//
+// The scanner tracks the current position in terms of:
 //   - `index`:     0-based position in the scalar array
 //   - `line`:      1-based line number
 //   - `column`:    1-based column (1-based within the line)
 //   - `byteOffset`: byte offset of the current scalar in the original
 //                   byte stream
 //
-// Line endings are handled here (not in the encoding layer) so that
-// byte offsets remain accurate: a `\r\n` pair advances the byte offset
-// by the combined width of both scalars, and a lone `\r` or `\n`
-// advances by its own width.
+// Line endings are normalized in the window as scalars are appended (§2.11),
+// so the scanner never sees a raw CR except inside an entity frame.
 
 import Foundation
 
@@ -26,11 +29,17 @@ internal func xmlScalar(_ c: UInt32) -> Unicode.Scalar {
 
 /// A forward-only scanner over a decoded XML document.
 public struct Scanner {
-    var scalars: [UInt32]
+    /// The scalar window the scanner reads through. A class so the scanner
+    /// (a struct) and the DTD reader share one buffer.
+    let window: InputWindow
     let encoding: Encoding
 
-    /// 0-based position in the scalar array.
-    public private(set) var index: Int
+    /// The read position: a view of the window's position, so the scanner
+    /// and the DTD reader (which shares the window) stay in sync.
+    public private(set) var index: Int {
+        get { window.position }
+        set { window.setPosition(newValue) }
+    }
     /// 1-based line number.
     public private(set) var line: Int
     /// 1-based column.
@@ -39,29 +48,38 @@ public struct Scanner {
     public private(set) var byteOffset: Int
 
     public init(_ doc: DecodedDocument) {
-        self.scalars = doc.scalars
+        self.window = InputWindow(scalars: doc.scalars, encoding: doc.encoding)
         self.encoding = doc.encoding
-        self.index = 0
         self.line = 1
         self.column = 1
         self.byteOffset = 0
     }
 
-    /// Replace the scalars from `start` (inclusive) to `end` (exclusive) with
-    /// `replacement`, keeping the current position anchored at `start`. Used
-    /// to splice a parameter entity's expansion into the token stream at a
-    /// reference position (the scanner then continues parsing the expanded
-    /// text in place). Line/column/byteOffset are recomputed from the start of
-    /// the document, which is acceptable for DTD-subset parsing where exact
-    /// positions in errors are diagnostic only.
+    /// Create a scanner over an existing window (the incremental parser's
+    /// shared buffer).
+    init(window: InputWindow, encoding: Encoding) {
+        self.window = window
+        self.encoding = encoding
+        self.line = 1
+        self.column = 1
+        self.byteOffset = 0
+    }
+
+    /// Replace the window's scalars from `start` (inclusive) to `end`
+    /// (exclusive) with `replacement`, keeping the current position anchored
+    /// at `start`. Used to splice a parameter entity's expansion into the
+    /// token stream at a reference position. Line/column/byteOffset are
+    /// recomputed from the start of the document, which is acceptable for
+    /// DTD-subset parsing where exact positions in errors are diagnostic only.
     public mutating func splice(_ start: Int, _ end: Int, with replacement: [UInt32]) {
         var out: [UInt32] = []
-        out.reserveCapacity(scalars.count - (end - start) + replacement.count)
-        out.append(contentsOf: scalars[0..<start])
+        out.reserveCapacity(window.available - (end - start) + replacement.count)
+        let live = window.liveScalars()
+        out.append(contentsOf: live[live.startIndex..<live.startIndex + start])
         out.append(contentsOf: replacement)
-        out.append(contentsOf: scalars[end...])
-        scalars = out
-        index = min(start, scalars.count)
+        out.append(contentsOf: live[(live.startIndex + end)...])
+        window.adopt(scalars: out, index: min(start, out.count))
+        index = min(start, out.count)
         recomputePosition()
     }
 
@@ -72,13 +90,13 @@ public struct Scanner {
         byteOffset = 0
         var i = 0
         while i < index {
-            let c = scalars[i]
+            let c = window.scalar(at: i) ?? 0
             byteOffset += encoding.byteWidth(of: c)
             if c == 0x0A {
                 line += 1
                 column = 1
             } else if c == 0x0D {
-                if i + 1 < scalars.count, scalars[i + 1] == 0x0A {
+                if let next = window.scalar(at: i + 1), next == 0x0A {
                     byteOffset += encoding.byteWidth(of: 0x0A)
                     i += 1
                 }
@@ -91,28 +109,42 @@ public struct Scanner {
         }
     }
 
-    /// Whether the scanner has reached the end of the document.
-    public var atEnd: Bool { index >= scalars.count }
-
-    /// The scalar at the current position, or `nil` if at end.
-    public func peek() -> UInt32? {
-        guard index < scalars.count else { return nil }
-        return scalars[index]
+    /// Whether the scanner has reached the end of the document. Refills the
+    /// window first, so an incremental parser that has not delivered the rest
+    /// of the document yet is not mistaken for the end.
+    public var atEnd: Bool {
+        window.ensure(upto: index)
+        return index >= window.bufferedEnd
     }
 
-    /// The scalar `offset` positions ahead of the current position.
+    /// The scalar at the current position, or `nil` if at end. Refills the
+    /// window first. A recorded refill error surfaces on the next `throws`
+    /// call through `checkRefillError`.
+    public func peek() -> UInt32? {
+        window.ensure(upto: index)
+        return window.scalar(at: index)
+    }
+
+    /// The scalar `offset` positions ahead of the current position. Refills
+    /// the window first.
     public func peekAt(_ offset: Int) -> UInt32? {
-        let i = index + offset
-        guard i < scalars.count else { return nil }
-        return scalars[i]
+        window.ensure(upto: index + offset)
+        return window.scalar(at: index + offset)
+    }
+
+    /// Rethrow a refill error recorded while peeking or matching, so a
+    /// `throws` caller sees an encoding or size failure instead of a
+    /// silent end-of-input.
+    func checkRefillError() throws {
+        try window.checkPendingError()
     }
 
     /// Consume the current scalar and advance. Returns the consumed
     /// scalar, or `nil` if at end.
     @discardableResult
     public mutating func advance() -> UInt32? {
-        guard index < scalars.count else { return nil }
-        let c = scalars[index]
+        guard index < window.bufferedEnd else { return nil }
+        let c = window.scalar(at: index)!
         advancePast(c)
         return c
     }
@@ -127,7 +159,7 @@ public struct Scanner {
             column = 1
         } else if c == 0x0D { // \r
             // Check for \r\n
-            if index < scalars.count, scalars[index] == 0x0A {
+            if let next = window.scalar(at: index), next == 0x0A {
                 byteOffset += encoding.byteWidth(of: 0x0A)
                 index += 1
             }
@@ -149,11 +181,14 @@ public struct Scanner {
         }
     }
 
-    /// Check whether the next `count` scalars match `pattern`.
+    /// Check whether the next `count` scalars match `pattern`. Refills the
+    /// window first so a pattern that spans a chunk boundary still matches.
     public func matches(_ pattern: [UInt32]) -> Bool {
-        guard pattern.count <= scalars.count - index else { return false }
+        guard !pattern.isEmpty else { return true }
+        window.ensure(upto: index + pattern.count - 1)
+        guard pattern.count <= window.bufferedEnd - index else { return false }
         for (i, p) in pattern.enumerated() {
-            if scalars[index + i] != p { return false }
+            if window.scalar(at: index + i) != p { return false }
         }
         return true
     }
@@ -179,7 +214,7 @@ public struct Scanner {
     /// reader to hand the document's progress back after reading its subsets
     /// on the frame stack (the reader works on a copy of the scalars).
     public mutating func adoptPosition(scalars: [UInt32], index: Int, line: Int, column: Int) {
-        self.scalars = scalars
+        window.adopt(scalars: scalars, index: index)
         self.index = index
         self.line = line
         self.column = column
@@ -196,7 +231,7 @@ public struct Scanner {
         }
         consume(4)
         // Find `-->`.
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x2D, 0x2D, 0x3E]) {
                 consume(3)
                 return
@@ -220,7 +255,7 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "expected <?")
         }
         consume(2)
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x3F, 0x3E]) {
                 consume(2)
                 return
@@ -240,7 +275,7 @@ public struct Scanner {
         }
         consume(4)
         var content = ""
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x2D, 0x2D, 0x3E]) {
                 consume(3)
                 return content
@@ -309,7 +344,7 @@ public struct Scanner {
         }
         // Read the data up to `?>`.
         var text = ""
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x3F, 0x3E]) {
                 consume(2)
                 return (target, text)
@@ -337,7 +372,7 @@ public struct Scanner {
         }
         consume(open.count)
         var content = ""
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x5D, 0x5D, 0x3E]) {
                 consume(3)
                 return content
@@ -364,7 +399,7 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "expected <![CDATA[")
         }
         consume(open.count)
-        while index < scalars.count {
+        while index < window.bufferedEnd {
             if matches([0x5D, 0x5D, 0x3E]) {
                 consume(3)
                 return

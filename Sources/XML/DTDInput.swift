@@ -10,11 +10,22 @@
 // with a trailing space only, so the token grammar separates it from what
 // follows. References inside an entity value never reach the stack: the
 // entity-declaration parser resolves them as a string (§4.5).
+//
+// The bottom frame is the document's own text. For a whole-buffer parse it
+// holds a copy of the scalars; for an incremental parse (`XMLStreamParser`,
+// roadmap M9 step 2) it reads through the shared `InputWindow` instead, so
+// the reader never copies the document and memory follows the input consumed.
+// A pushed frame is always an owned copy of the PE's replacement text.
 
 import Foundation
 
 /// One frame of the DTD input stack: a decoded text with a read position.
+///
+/// A frame is either *owned* (its own `scalars`, used for pushed PE frames
+/// and whole-buffer parses) or *windowed* (it reads through the shared
+/// `InputWindow`, used for the document's own text in an incremental parse).
 struct DTDFrame {
+    /// The frame's scalars. Empty for a windowed frame.
     var scalars: [UInt32]
     var index: Int = 0
     var line: Int = 1
@@ -34,6 +45,72 @@ struct DTDFrame {
     /// any. A relative system ID declared inside this entity resolves
     /// against it (the E18 erratum). `nil` for the document's own frame.
     var baseURL: String? = nil
+    /// The shared window this frame reads through, or `nil` for an owned
+    /// frame. The window's `position` is this frame's read position.
+    var window: InputWindow? = nil
+
+    /// True when this frame reads through the shared window.
+    var isWindowed: Bool { window != nil }
+
+    /// The number of scalars in this frame (the owned count, or the window's
+    /// buffered end for a windowed frame).
+    var scalarCount: Int {
+        if let w = window { return w.bufferedEnd }
+        return scalars.count
+    }
+
+    /// The scalar at this frame's current position, refilling a windowed
+    /// frame first. `nil` at the end of the frame's text.
+    mutating func peekScalar() -> UInt32? {
+        if let w = window {
+            _ = w.ensure(upto: w.position)
+            return w.scalar(at: w.position)
+        }
+        return index < scalars.count ? scalars[index] : nil
+    }
+
+    /// The scalar `offset` positions ahead of the current position.
+    mutating func peekScalarAt(_ offset: Int) -> UInt32? {
+        if let w = window {
+            _ = w.ensure(upto: w.position + offset)
+            return w.scalar(at: w.position + offset)
+        }
+        let i = index + offset
+        return i < scalars.count ? scalars[i] : nil
+    }
+
+    /// Consume the current scalar and advance, updating line and column.
+    /// Returns the consumed scalar, or `nil` at the end.
+    mutating func advanceScalar() -> UInt32? {
+        if let w = window {
+            _ = w.ensure(upto: w.position)
+            guard let c = w.scalar(at: w.position) else { return nil }
+            w.consumeOne()
+            if c == 0x0A {
+                line += 1
+                column = 1
+            } else {
+                column += 1
+            }
+            return c
+        }
+        guard index < scalars.count else { return nil }
+        let c = scalars[index]
+        index += 1
+        if c == 0x0A {
+            line += 1
+            column = 1
+        } else {
+            column += 1
+        }
+        return c
+    }
+
+    /// The frame's read position within its text: the window's position for a
+    /// windowed frame, the owned index otherwise.
+    var readPosition: Int {
+        window?.position ?? index
+    }
 }
 
 /// A stack of inputs for the unified DTD reader. The live frame is the top
@@ -43,6 +120,9 @@ struct DTDInput {
     private(set) var frames: [DTDFrame]
     /// The encoding of the outermost text (diagnostics only).
     let encoding: Encoding
+    /// The shared window the bottom frame reads through, or `nil` for a
+    /// whole-buffer parse.
+    let window: InputWindow?
 
     /// Create the bottom frame over `scalars`, starting at `startIndex`
     /// with the given position (so a reader handed the main document's
@@ -54,6 +134,17 @@ struct DTDInput {
                                 line: startLine, column: startColumn,
                                 baseURL: baseURL)]
         self.encoding = encoding
+        self.window = nil
+    }
+
+    /// Create the input over a shared window: the bottom frame reads the
+    /// document's own text through the window (no copy), starting at the
+    /// window's current position.
+    init(window: InputWindow, encoding: Encoding, baseURL: String? = nil) {
+        self.frames = [DTDFrame(scalars: [], index: 0, line: 1, column: 1,
+                                baseURL: baseURL, window: window)]
+        self.encoding = encoding
+        self.window = window
     }
 
     /// Drop exhausted transparent frames above the bottom. The bottom frame
@@ -61,10 +152,11 @@ struct DTDInput {
     /// popped by `popOpaque`, called by the subset loops.
     private mutating func prune() {
         while frames.count > 1, let f = frames.last,
-              f.index >= f.scalars.count, f.transparent {
+              f.readPosition >= f.scalarCount, f.transparent {
             let parentIndex = f.parentIndex
             frames.removeLast()
-            if frames[frames.count - 1].index < parentIndex {
+            if !frames[frames.count - 1].isWindowed,
+               frames[frames.count - 1].index < parentIndex {
                 frames[frames.count - 1].index = parentIndex
             }
         }
@@ -77,10 +169,11 @@ struct DTDInput {
     mutating func popOpaque() -> Bool {
         var popped = false
         while frames.count > 1, let f = frames.last,
-              f.index >= f.scalars.count, !f.transparent {
+              f.readPosition >= f.scalarCount, !f.transparent {
             let parentIndex = f.parentIndex
             frames.removeLast()
-            if frames[frames.count - 1].index < parentIndex {
+            if !frames[frames.count - 1].isWindowed,
+               frames[frames.count - 1].index < parentIndex {
                 frames[frames.count - 1].index = parentIndex
             }
             popped = true
@@ -93,18 +186,17 @@ struct DTDInput {
         return frames.last
     }
 
-
     /// True when the live text is exhausted.
     mutating func isAtEnd() -> Bool {
         prune()
         guard let f = frames.last else { return true }
-        return f.index >= f.scalars.count
+        return f.readPosition >= f.scalarCount
     }
 
     var line: Int { frames.last?.line ?? 1 }
     var column: Int { frames.last?.column ?? 1 }
     /// The index within the live frame (the anchor for splicing).
-    var topIndex: Int { frames.last?.index ?? 0 }
+    var topIndex: Int { frames.last?.readPosition ?? 0 }
     /// The number of open frames; the guard against runaway PE nesting.
     mutating func liveDepth() -> Int {
         prune()
@@ -112,27 +204,23 @@ struct DTDInput {
     }
 
     mutating func peek() -> UInt32? {
-        guard let f = liveTop() else { return nil }
-        return f.index < f.scalars.count ? f.scalars[f.index] : nil
+        guard var f = liveTop() else { return nil }
+        let c = f.peekScalar()
+        frames[frames.count - 1] = f
+        return c
     }
 
     mutating func peekAt(_ offset: Int) -> UInt32? {
-        guard let f = liveTop(), f.index + offset < f.scalars.count else { return nil }
-        return f.scalars[f.index + offset]
+        guard var f = liveTop() else { return nil }
+        let c = f.peekScalarAt(offset)
+        frames[frames.count - 1] = f
+        return c
     }
 
     @discardableResult
     mutating func advance() -> UInt32? {
-        prune()
-        guard var f = frames.last, f.index < f.scalars.count else { return nil }
-        let c = f.scalars[f.index]
-        f.index += 1
-        if c == 0x0A {
-            f.line += 1
-            f.column = 1
-        } else {
-            f.column += 1
-        }
+        guard var f = liveTop() else { return nil }
+        let c = f.advanceScalar()
         frames[frames.count - 1] = f
         return c
     }
@@ -142,8 +230,13 @@ struct DTDInput {
     }
 
     mutating func matches(_ pattern: [UInt32]) -> Bool {
-        guard let f = liveTop(), f.index + pattern.count <= f.scalars.count else { return false }
-        for (k, p) in pattern.enumerated() where f.scalars[f.index + k] != p { return false }
+        guard var f = liveTop() else { return false }
+        for (k, p) in pattern.enumerated() {
+            guard f.peekScalarAt(k) == p else { return false }
+        }
+        // A windowed frame's peeks above may have refilled the window; the
+        // frame itself is unchanged (the window is a reference), so there is
+        // nothing to write back for it. An owned frame is also unchanged.
         return true
     }
 
@@ -173,7 +266,7 @@ struct DTDInput {
         }
         if leading { scalars.insert(0x20, at: 0) }
         if trailing { scalars.append(0x20) }
-        let resume = frames.last?.index ?? 0
+        let resume = frames.last?.readPosition ?? 0
         frames.append(DTDFrame(scalars: scalars, parentIndex: resume,
                                transparent: transparent, baseURL: baseURL))
     }
@@ -191,11 +284,11 @@ struct DTDInput {
     mutating func popExhausted() -> Bool {
         while frames.count > 1 {
             guard let f = frames.last else { break }
-            if f.index < f.scalars.count { return false }
+            if f.readPosition < f.scalarCount { return false }
             let parent = frames[frames.count - 2]
             frames.removeLast()
             // Resume the parent after the reference that pushed the frame.
-            if frames[frames.count - 1].index < f.parentIndex {
+            if !parent.isWindowed, parent.index < f.parentIndex {
                 frames[frames.count - 1].index = f.parentIndex
             }
         }
@@ -204,8 +297,12 @@ struct DTDInput {
 
     /// The bottom frame's scalars and position, to hand the document's
     /// progress back to the main scanner after the subsets are read (the
-    /// reader works on a copy of the scalars).
+    /// reader works on a copy of the scalars). For a windowed bottom frame
+    /// the scalars are the window's live slice and the position the window's.
     var bottom: (scalars: [UInt32], index: Int, line: Int, column: Int) {
+        if let f = frames.first, f.isWindowed, let w = f.window {
+            return ([UInt32](w.liveScalars()), w.position, f.line, f.column)
+        }
         let f = frames[0]
         return (f.scalars, f.index, f.line, f.column)
     }
@@ -213,11 +310,24 @@ struct DTDInput {
     /// Run a Scanner-based reader (comment, PI) over the rest of the live
     /// frame and write the consumed length back into the frame. The Scanner
     /// sees only the frame's text, so its line/column are diagnostic only.
+    ///
+    /// A windowed bottom frame is read through a Scanner over the window's
+    /// live slice; the consumed scalars are then dropped from the window so
+    /// the main scanner (which shares the window) resumes after them.
     mutating func withFrameScanner<T>(_ body: (inout Scanner) throws -> T) throws -> T {
         prune()
         guard let li = frames.indices.last else {
             throw XMLParserError(code: .unexpectedEOF, line: 1, column: 1, byteOffset: 0,
                                   message: "no DTD input frame")
+        }
+        if frames[li].isWindowed, let w = frames[li].window {
+            let before = w.position
+            let slice = w.liveScalars()
+            var sub = Scanner(DecodedDocument(scalars: [UInt32](slice), encoding: encoding))
+            let result = try body(&sub)
+            // Advance the window past the scalars the sub-scanner consumed.
+            w.setPosition(before + sub.index)
+            return result
         }
         var sub = Scanner(DecodedDocument(scalars: Array(frames[li].scalars[frames[li].index...]),
                                           encoding: encoding))
