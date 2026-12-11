@@ -40,6 +40,29 @@ public struct Scanner {
         get { window.position }
         set { window.setPosition(newValue) }
     }
+    /// The scanner's position record, for a mid-token pause rewind (roadmap
+    /// M9 step 2): the read position plus the line, column, and byte offset
+    /// that go with it.
+    struct Position {
+        let index: Int
+        let line: Int
+        let column: Int
+        let byteOffset: Int
+    }
+
+    /// The current position record.
+    var positionRecord: Position {
+        Position(index: index, line: line, column: column, byteOffset: byteOffset)
+    }
+
+    /// Restore a position record (used to rewind a mid-token pause).
+    mutating func restore(_ p: Position) {
+        window.setPosition(p.index)
+        line = p.line
+        column = p.column
+        byteOffset = p.byteOffset
+    }
+
     /// 1-based line number.
     public private(set) var line: Int
     /// 1-based column.
@@ -236,9 +259,8 @@ public struct Scanner {
             // window may still have more input to deliver (a streaming feed).
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
-                // The input is genuinely at end (the source is exhausted):
-                // the comment is unterminated. A dry window with more input
-                // to come is handled by the refill above.
+                // A dry window with more input to come is a pause, not an end.
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badComment, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated comment")
             }
@@ -266,6 +288,7 @@ public struct Scanner {
         while true {
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badPI, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated processing instruction")
             }
@@ -289,6 +312,7 @@ public struct Scanner {
         while true {
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badComment, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated comment")
             }
@@ -361,6 +385,7 @@ public struct Scanner {
         while true {
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badPI, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated processing instruction")
             }
@@ -392,6 +417,7 @@ public struct Scanner {
         while true {
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badCDATA, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated CDATA section")
             }
@@ -422,6 +448,7 @@ public struct Scanner {
         while true {
             window.ensure(upto: index)
             if index >= window.bufferedEnd {
+                if window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .badCDATA, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated CDATA section")
             }
@@ -468,6 +495,7 @@ public struct Scanner {
             advance()
         }
         guard let semi = peek(), semi == 0x3B else {
+            if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .badCharRef, line: line, column: column,
                                   byteOffset: byteOffset, message: "missing ; in character reference")
         }
@@ -534,6 +562,7 @@ public struct Scanner {
         consume(open.count)
         // A space is required after `xml` (otherwise it is not a declaration).
         guard let c = peek(), c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D else {
+            if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                   byteOffset: byteOffset, message: "space required after <?xml")
         }
@@ -551,6 +580,7 @@ public struct Scanner {
             }
             if !first {
                 guard let ws = peek(), ws == 0x20 || ws == 0x09 || ws == 0x0A || ws == 0x0D else {
+                    if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
                     throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                           byteOffset: byteOffset, message: "space required between pseudo-attributes")
                 }
@@ -571,6 +601,7 @@ public struct Scanner {
             // Expect `=` (whitespace may surround it).
             skipWhitespace()
             guard let eq = peek(), eq == 0x3D else {
+                if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                       byteOffset: byteOffset, message: "expected = in XML declaration")
             }
@@ -578,6 +609,7 @@ public struct Scanner {
             // Read the quoted value.
             skipWhitespace()
             guard let q = peek(), q == 0x22 || q == 0x27 else {
+                if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                       byteOffset: byteOffset, message: "quote required in XML declaration")
             }
@@ -590,6 +622,7 @@ public struct Scanner {
                 advance()
             }
             guard peek() == quote else {
+                if peek() == nil, window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedConstruct, line: line, column: column,
                                       byteOffset: byteOffset, message: "unterminated value in XML declaration")
             }

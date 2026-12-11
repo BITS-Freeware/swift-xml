@@ -156,9 +156,23 @@ final class InputWindow {
     /// Total scalars decoded since the beginning (the document size for the
     /// size limit), including the ones already compacted away.
     private(set) var totalDecoded = 0
-    /// Set when a read ran past the buffered end while the source was not
-    /// exhausted: the parser pauses instead of reporting end of document.
-    private(set) var incomplete = false
+    /// Whether a read is waiting for input that could still arrive: the
+    /// buffer is dry and the source is not exhausted. Computed, never stored,
+    /// so it is never stale after a rewind or a feed (roadmap M9 step 2).
+    var incomplete: Bool {
+        guard let box = sourceBox else { return false }
+        return position >= base + count && !box.source.exhausted
+    }
+
+    /// Whether the source could still deliver more input at all — even data
+    /// the parser has not asked for. A dispatch that cannot tell what construct
+    /// follows `<` yet (a CDATA or comment open split across a chunk boundary)
+    /// uses this to pause instead of guessing: when the source is exhausted the
+    /// construct is genuinely absent, but when it is not, more bytes may name it.
+    var mayHaveMore: Bool {
+        guard let box = sourceBox else { return false }
+        return !box.source.exhausted
+    }
 
     /// The byte source, boxed so its mutating methods can be called, or nil
     /// for a whole-buffer window.
@@ -214,6 +228,10 @@ final class InputWindow {
     var atEnd: Bool { available == 0 }
     /// The absolute index of the first unconsumed scalar (the read position).
     var startIndex: Int { position }
+
+    /// A snapshot of the buffer's size, for the benchmark's memory report.
+    var debugBufferedScalars: Int { count }
+    var debugCapacity: Int { scalars.capacity }
     /// The absolute index just past the last buffered scalar.
     var bufferedEnd: Int { base + count }
 
@@ -231,7 +249,6 @@ final class InputWindow {
     @discardableResult
     func ensure(upto a: Int) -> Bool {
         guard sourceBox != nil else { return true }
-        incomplete = false
         while a >= base + count {
             // Encoding detection needs enough raw bytes first.
             if detectPending {
@@ -242,7 +259,6 @@ final class InputWindow {
                         if detectPending { finished = true }
                         if finished { return a < base + count }
                     }
-                    incomplete = !sourceBox!.source.exhausted
                     return false
                 }
                 // Detection has enough raw bytes (or the source is exhausted):
@@ -269,7 +285,6 @@ final class InputWindow {
                 let chunk = try box.source.nextChunk()
                 if chunk.isEmpty {
                     // No data right now (the feed queue is empty).
-                    incomplete = true
                     return false
                 }
                 try appendChunk(chunk)
@@ -414,7 +429,6 @@ final class InputWindow {
             appendScalar(0x0A)
         }
         finished = true
-        incomplete = false
     }
 
     /// The live scalars, from the first unconsumed scalar, after a

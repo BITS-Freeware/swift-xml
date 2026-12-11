@@ -58,6 +58,13 @@ public struct XMLParserError: Error, Equatable {
     }
 }
 
+/// An internal signal: a token reader ran out of input mid-token while the
+/// byte source could still deliver more (a streaming pause, roadmap M9 step
+/// 2). The parser catches it, rewinds to the token's start, and returns `nil`
+/// from `next()` so the caller feeds more and calls `next()` again. It never
+/// escapes to the caller as a parse error.
+struct XMLParserNeedInput: Error {}
+
 extension XMLParserError: CustomStringConvertible {
     public var description: String {
         "line \(line), column \(column), byte \(byteOffset): \(message)"

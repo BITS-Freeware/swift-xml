@@ -105,6 +105,50 @@ public final class XMLParser {
     /// returns `nil` while paused, and `isPaused` reports it.
     private var paused = false
 
+    /// Set by a token reader that ran out of input mid-token while the source
+    /// could still deliver more (a streaming pause, roadmap M9 step 2). The
+    /// reader unwinds by throwing `XMLParserNeedInput`; `next()` catches it,
+    /// restores the scanner to the token's start, and returns `nil` so the
+    /// caller feeds more and calls `next()` again.
+    private var needInput = false
+    /// The parser state saved at the start of the token being read, so a
+    /// mid-token pause can rewind to it. `nil` when no token is being read.
+    private var tokenSave: TokenSave?
+
+    /// The parser state at the start of a token, for a mid-token rewind.
+    private struct TokenSave {
+        let pos: Scanner.Position
+        let elementStackCount: Int
+        let nsStackCount: Int
+        let pendingCount: Int
+        let phase: Phase
+    }
+
+    /// Save the parser state at the start of a token.
+    private func saveTokenState() {
+        tokenSave = TokenSave(pos: scanner.positionRecord,
+                              elementStackCount: elementStack.count,
+                              nsStackCount: nsStack.count,
+                              pendingCount: pending.count, phase: phase)
+    }
+
+    /// Rewind the parser to the state saved at the start of the current token.
+    private func rewindToTokenStart() {
+        guard let save = tokenSave else { return }
+        scanner.restore(save.pos)
+        if elementStack.count > save.elementStackCount {
+            elementStack.removeLast(elementStack.count - save.elementStackCount)
+        }
+        if nsStack.count > save.nsStackCount {
+            nsStack.removeLast(nsStack.count - save.nsStackCount)
+        }
+        if pending.count > save.pendingCount {
+            pending.removeSubrange(save.pendingCount..<pending.count)
+        }
+        phase = save.phase
+        tokenSave = nil
+    }
+
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
     private static let xmlnsNamespaceURI = "http://www.w3.org/2000/xmlns/"
@@ -130,7 +174,7 @@ public final class XMLParser {
     /// Create a parser over a byte source (the streaming path, roadmap M9
     /// step 2). The scanner reads through the source's window, refilling on
     /// demand, so memory follows the input consumed, not the document size.
-    init(source: any ByteSource, config: XMLParserConfig) {
+    public init(source: any ByteSource, config: XMLParserConfig = XMLParserConfig()) {
         let window = InputWindow(source: source, encoding: nil, maxSize: config.maxDocumentSize)
         self.scanner = Scanner(window: window, encoding: .utf8)
         self.config = config
@@ -142,6 +186,8 @@ public final class XMLParser {
     /// paused waiting for more input; `isPaused` distinguishes that from the
     /// end of the document. The whole-buffer parser never pauses.
     public func next() throws -> XMLEvent? {
+        // Each call starts unpaused; a pause is set only by this call.
+        paused = false
         // A deferred refill error (a bad encoding or a size limit hit while
         // the scanner was peeking) surfaces here, before any buffered event.
         try scanner.checkRefillError()
@@ -149,7 +195,15 @@ public final class XMLParser {
         if phase == .done {
             if !trailingChecked {
                 trailingChecked = true
-                try skipTrailing()
+                do {
+                    try skipTrailing()
+                } catch let e as XMLParserNeedInput {
+                    // The trailing content spans the buffered end: rewind the
+                    // trailing check so it re-runs after more input arrives.
+                    trailingChecked = false
+                    paused = true
+                    return nil
+                }
                 // skipTrailing may have queued trailing PIs; return them
                 // before reporting the end of the document.
                 if !pending.isEmpty { return pending.removeFirst() }
@@ -160,17 +214,21 @@ public final class XMLParser {
             started = true
             try skipXMLDeclIfPresent()
         }
-        // A streaming parser that has run out of input pauses here instead of
-        // reporting end of document (roadmap M9 step 2). The whole-buffer
-        // parser's window is never incomplete, so this never fires for it.
-        if scanner.window.incomplete {
+        // Read one event. A token reader that runs out of input mid-token
+        // (a streaming pause) throws XMLParserNeedInput; rewind to the token's
+        // start and return nil so the caller feeds more and calls next() again
+        // (roadmap M9 step 2).
+        saveTokenState()
+        do {
+            switch phase {
+            case .prolog: return try nextInProlog()
+            case .body: return try nextInBody()
+            case .done: return nil
+            }
+        } catch let e as XMLParserNeedInput {
+            rewindToTokenStart()
             paused = true
             return nil
-        }
-        switch phase {
-        case .prolog: return try nextInProlog()
-        case .body: return try nextInBody()
-        case .done: return nil
         }
     }
 
@@ -178,6 +236,10 @@ public final class XMLParser {
     /// parser (`XMLStreamParser`) ever pauses; the whole-buffer parser always
     /// reports `false`.
     public var isPaused: Bool { paused }
+
+    /// The scalar window's buffered size, for the benchmark's memory report.
+    public var debugBufferedScalars: Int { scanner.window.debugBufferedScalars }
+    public var debugWindowCapacity: Int { scanner.window.debugCapacity }
 
     /// Whether the parser has reached the end of the document (its phase is
     /// `done`). A streaming parser is finished when the input is exhausted and
@@ -233,6 +295,8 @@ public final class XMLParser {
                 // A deferred refill error (a bad encoding, a size limit) is
                 // the real cause of the end of input, not a missing root.
                 try scanner.checkRefillError()
+                // A dry window with more input to come is a pause, not an end.
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "no root element")
             }
@@ -374,6 +438,8 @@ public final class XMLParser {
                 // A deferred refill error is the real cause of the end of
                 // input, not a truncated document.
                 try scanner.checkRefillError()
+                // A dry window with more input to come is a pause, not an end.
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unexpected end of document")
             }
@@ -389,6 +455,17 @@ public final class XMLParser {
                     }
                     if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
                         return try readComment()
+                    }
+                    // A '<!' that is neither a complete CDATA nor comment open:
+                    // if the buffered bytes are still a PREFIX of one of those
+                    // opens (the open spans the buffered end) and the source
+                    // could deliver more, pause instead of guessing an element
+                    // start tag (roadmap M9 step 2). A complete non-match
+                    // (e.g. '<!ELEMENT' in the body) falls through to
+                    // readStartTag, which rejects it.
+                    if isOpenPrefix([0x3C, 0x21, 0x5B, 0x43, 0x44, 0x41, 0x54, 0x41, 0x5B])
+                        || isOpenPrefix([0x3C, 0x21, 0x2D, 0x2D]) {
+                        if scanner.window.mayHaveMore { throw XMLParserNeedInput() }
                     }
                 }
                 if scanner.peekAt(1) == 0x3F { // '<?'
@@ -418,6 +495,27 @@ public final class XMLParser {
 
     // MARK: - Tags
 
+    /// Whether the scalars buffered from the current position are a proper
+    /// prefix of `pattern` — the construct's open spans the buffered end, so
+    /// more input could still complete it. Returns false when the buffered
+    /// bytes already diverge from the pattern (a complete non-match) or when
+    /// the whole pattern is buffered.
+    private func isOpenPrefix(_ pattern: [UInt32]) -> Bool {
+        guard !scanner.window.incomplete else { return false }
+        for (k, p) in pattern.enumerated() {
+            guard let c = scanner.peekAt(k) else {
+                // The buffer ends before the pattern: a prefix so far.
+                return true
+            }
+            if c != p {
+                // The bytes diverge: not a prefix of this pattern.
+                return false
+            }
+        }
+        // The whole pattern is buffered and matched elsewhere; not a prefix.
+        return false
+    }
+
     private func readStartTag() throws -> (name: String, attributes: [XMLAttribute], selfClosing: Bool) {
         guard scanner.peek() == 0x3C else {
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
@@ -431,6 +529,8 @@ public final class XMLParser {
         while true {
             scanner.skipWhitespace()
             guard let c = scanner.peek() else {
+                // A dry window with more input to come is a pause, not an end.
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unterminated start tag")
             }
@@ -441,6 +541,7 @@ public final class XMLParser {
             if c == 0x2F { // '/'
                 scanner.advance()
                 guard scanner.peek() == 0x3E else {
+                    if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
                     throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                           byteOffset: scanner.byteOffset, message: "expected > after / in start tag")
                 }
@@ -461,6 +562,7 @@ public final class XMLParser {
             }
             scanner.skipWhitespace()
             guard scanner.peek() == 0x3D else { // '='
+                if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "expected = in attribute")
             }
@@ -521,6 +623,7 @@ public final class XMLParser {
         let name = try readName()
         scanner.skipWhitespace()
         guard scanner.peek() == 0x3E else {
+            if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected > in end tag")
         }
@@ -552,7 +655,12 @@ public final class XMLParser {
     private func skipTrailing() throws {
         while true {
             scanner.skipWhitespace()
-            if scanner.atEnd { return }
+            if scanner.atEnd {
+                // A dry window with more input to come is a pause, not the
+                // end of the trailing content (roadmap M9 step 2).
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
+                return
+            }
             if scanner.matches([0x3C, 0x21, 0x2D, 0x2D]) {
                 try scanner.skipComment()
                 continue
@@ -574,6 +682,8 @@ public final class XMLParser {
 
     private func readName() throws -> String {
         guard let first = scanner.peek(), Productions.isNameStartChar(first) else {
+            // A dry window with more input to come is a pause, not a bad name.
+            if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .badNameStart, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "invalid name start character")
         }
@@ -620,6 +730,7 @@ public final class XMLParser {
 
     private func readAttributeValue() throws -> String {
         guard let quote = scanner.peek(), quote == 0x22 || quote == 0x27 else { // '"' or '\''
+            if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .unexpectedConstruct, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "expected quoted attribute value")
         }
@@ -627,6 +738,7 @@ public final class XMLParser {
         var value = ""
         while true {
             guard let c = scanner.peek() else {
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
                 throw XMLParserError(code: .unexpectedEOF, line: scanner.line, column: scanner.column,
                                       byteOffset: scanner.byteOffset, message: "unterminated attribute value")
             }
@@ -680,7 +792,19 @@ public final class XMLParser {
 
     private func readText() throws -> XMLEvent {
         var text = ""
-        while let c = scanner.peek() {
+        while true {
+            // Text runs to the end of the buffered input: a dry window ends
+            // the run, and the next `next()` call continues it (text is not a
+            // token, so a pause must not split it into two events).
+            scanner.window.ensure(upto: scanner.index)
+            guard let c = scanner.peek() else {
+                // A dry window with more input to come is a pause: the text
+                // run continues after more input arrives, and the rewind to
+                // the run's start makes the re-read exact (text is never
+                // split into two events).
+                if scanner.window.incomplete { throw XMLParserNeedInput() }
+                break
+            }
             if c == 0x3C { break } // '<'
             if c == 0x26 { break } // '&' — handled as its own event
             // Char production: every character in text must be a legal XML
@@ -833,6 +957,7 @@ public final class XMLParser {
             scanner.advance()
         }
         guard scanner.peek() == 0x3B else {
+            if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
@@ -919,6 +1044,7 @@ public final class XMLParser {
             scanner.advance()
         }
         guard scanner.peek() == 0x3B else {
+            if scanner.peek() == nil, scanner.window.incomplete { throw XMLParserNeedInput() }
             throw XMLParserError(code: .badCharRef, line: scanner.line, column: scanner.column,
                                   byteOffset: scanner.byteOffset, message: "missing ; in entity reference")
         }
