@@ -231,7 +231,17 @@ public struct Scanner {
         }
         consume(4)
         // Find `-->`.
-        while index < window.bufferedEnd {
+        while true {
+            // Refill first: a comment may span the buffered end, and the
+            // window may still have more input to deliver (a streaming feed).
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                // The input is genuinely at end (the source is exhausted):
+                // the comment is unterminated. A dry window with more input
+                // to come is handled by the refill above.
+                throw XMLParserError(code: .badComment, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated comment")
+            }
             if matches([0x2D, 0x2D, 0x3E]) {
                 consume(3)
                 return
@@ -243,8 +253,6 @@ public struct Scanner {
             }
             advance()
         }
-        throw XMLParserError(code: .badComment, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated comment")
     }
 
     /// Skip a processing instruction: `<? ... ?>`.
@@ -255,15 +263,18 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "expected <?")
         }
         consume(2)
-        while index < window.bufferedEnd {
+        while true {
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                throw XMLParserError(code: .badPI, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated processing instruction")
+            }
             if matches([0x3F, 0x3E]) {
                 consume(2)
                 return
             }
             advance()
         }
-        throw XMLParserError(code: .badPI, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated processing instruction")
     }
 
     /// Read a comment and return its content (between `<!--` and `-->`).
@@ -275,7 +286,12 @@ public struct Scanner {
         }
         consume(4)
         var content = ""
-        while index < window.bufferedEnd {
+        while true {
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                throw XMLParserError(code: .badComment, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated comment")
+            }
             if matches([0x2D, 0x2D, 0x3E]) {
                 consume(3)
                 return content
@@ -293,8 +309,6 @@ public struct Scanner {
             }
             advance()
         }
-        throw XMLParserError(code: .badComment, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated comment")
     }
 
     /// Read a processing instruction and return its target and data.
@@ -344,7 +358,12 @@ public struct Scanner {
         }
         // Read the data up to `?>`.
         var text = ""
-        while index < window.bufferedEnd {
+        while true {
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                throw XMLParserError(code: .badPI, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated processing instruction")
+            }
             if matches([0x3F, 0x3E]) {
                 consume(2)
                 return (target, text)
@@ -358,8 +377,6 @@ public struct Scanner {
             }
             advance()
         }
-        throw XMLParserError(code: .badPI, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated processing instruction")
     }
 
     /// Read a CDATA section and return its content.
@@ -372,7 +389,12 @@ public struct Scanner {
         }
         consume(open.count)
         var content = ""
-        while index < window.bufferedEnd {
+        while true {
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                throw XMLParserError(code: .badCDATA, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated CDATA section")
+            }
             if matches([0x5D, 0x5D, 0x3E]) {
                 consume(3)
                 return content
@@ -386,8 +408,6 @@ public struct Scanner {
             }
             advance()
         }
-        throw XMLParserError(code: .badCDATA, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated CDATA section")
     }
 
     /// Skip a CDATA section: `<![CDATA[ ... ]]>`.
@@ -399,15 +419,18 @@ public struct Scanner {
                                   byteOffset: byteOffset, message: "expected <![CDATA[")
         }
         consume(open.count)
-        while index < window.bufferedEnd {
+        while true {
+            window.ensure(upto: index)
+            if index >= window.bufferedEnd {
+                throw XMLParserError(code: .badCDATA, line: line, column: column,
+                                      byteOffset: byteOffset, message: "unterminated CDATA section")
+            }
             if matches([0x5D, 0x5D, 0x3E]) {
                 consume(3)
                 return
             }
             advance()
         }
-        throw XMLParserError(code: .badCDATA, line: line, column: column,
-                              byteOffset: byteOffset, message: "unterminated CDATA section")
     }
 
     /// Read a character reference: `&#...;` or `&#x...;`.

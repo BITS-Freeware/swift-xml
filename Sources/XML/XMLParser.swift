@@ -100,6 +100,10 @@ public final class XMLParser {
     private var entityElementDepths: [Int] = []
     /// Count of entity expansions performed so far (billion-laughs defence).
     private var entityExpansionCount = 0
+    /// Set when the input ran out mid-parse and more data is needed (the
+    /// streaming parser; the whole-buffer parser never sets it). `next()`
+    /// returns `nil` while paused, and `isPaused` reports it.
+    private var paused = false
 
     /// The two reserved namespace URIs from Namespaces in XML 1.0.
     private static let xmlNamespaceURI = "http://www.w3.org/XML/1998/namespace"
@@ -123,7 +127,20 @@ public final class XMLParser {
         self.config = config
     }
 
+    /// Create a parser over a byte source (the streaming path, roadmap M9
+    /// step 2). The scanner reads through the source's window, refilling on
+    /// demand, so memory follows the input consumed, not the document size.
+    init(source: any ByteSource, config: XMLParserConfig) {
+        let window = InputWindow(source: source, encoding: nil, maxSize: config.maxDocumentSize)
+        self.scanner = Scanner(window: window, encoding: .utf8)
+        self.config = config
+    }
+
     /// Return the next event, or `nil` when the document is complete.
+    ///
+    /// A streaming parser (`XMLStreamParser`) also returns `nil` while it is
+    /// paused waiting for more input; `isPaused` distinguishes that from the
+    /// end of the document. The whole-buffer parser never pauses.
     public func next() throws -> XMLEvent? {
         if !pending.isEmpty { return pending.removeFirst() }
         if phase == .done {
@@ -140,12 +157,36 @@ public final class XMLParser {
             started = true
             try skipXMLDeclIfPresent()
         }
+        // A streaming parser that has run out of input pauses here instead of
+        // reporting end of document (roadmap M9 step 2). The whole-buffer
+        // parser's window is never incomplete, so this never fires for it.
+        if scanner.window.incomplete {
+            paused = true
+            return nil
+        }
         switch phase {
         case .prolog: return try nextInProlog()
         case .body: return try nextInBody()
         case .done: return nil
         }
     }
+
+    /// Whether the parser is paused waiting for more input. Only a streaming
+    /// parser (`XMLStreamParser`) ever pauses; the whole-buffer parser always
+    /// reports `false`.
+    public var isPaused: Bool { paused }
+
+    /// Whether the parser has reached the end of the document (its phase is
+    /// `done`). A streaming parser is finished when the input is exhausted and
+    /// the parser has consumed everything, which is exactly when the phase is
+    /// `done`.
+    var isDone: Bool { phase == .done }
+
+    /// Whether the parser has queued events that have not been returned yet
+    /// (a self-closing root queues its `elementEnd`; the trailing check can
+    /// queue trailing PIs). The parser is only finished when the phase is
+    /// `done` and no events are queued.
+    var hasPendingEvents: Bool { !pending.isEmpty }
 
     /// Push (callback) API: feed every event to `handler` until the
     /// document is complete. Throws on the first error.

@@ -168,6 +168,13 @@ final class InputWindow {
     /// Raw bytes held for encoding detection (decoded once enough have
     /// arrived: the declaration is ASCII and the BOM is at the start).
     private var rawPending: [UInt8] = []
+    /// Raw bytes of an incomplete trailing character sequence, held across
+    /// chunks: a chunk boundary can split a multi-byte UTF-8 or UTF-16
+    /// character, and the decoder needs the whole sequence.
+    private var rawPartial: [UInt8] = []
+    /// The UTF-16 endianness fixed by the byte-order mark, once seen (nil
+    /// until the BOM arrives).
+    private var utf16Endian: Bool?
     /// A recorded refill error, rethrown by the next `throws` call.
     private var pendingError: XMLParserError?
 
@@ -238,6 +245,18 @@ final class InputWindow {
                     incomplete = !sourceBox!.source.exhausted
                     return false
                 }
+                // Detection has enough raw bytes (or the source is exhausted):
+                // run it now, then continue the refill loop.
+                do {
+                    try runDetection()
+                } catch let e as XMLParserError {
+                    pendingError = e
+                    return false
+                } catch {
+                    pendingError = XMLParserError(code: .badEncoding, line: 1, column: 1,
+                                                   byteOffset: 0, message: "\(error)")
+                    return false
+                }
                 continue
             }
             if finished { return a < base + count }
@@ -289,7 +308,11 @@ final class InputWindow {
         let detected = try Encoding.detectValidated(from: rawPending)
         encodingBox = detected
         detectPending = false
-        let decoded = try detected.decode(rawPending)
+        // Decode with the prefix decoder so a character split at the
+        // detection boundary is held back, not rejected as truncated.
+        let (scalars, consumed) = try detected.decodeRawPrefix(rawPending, utf16Endian: &utf16Endian)
+        rawPartial = Array(rawPending[consumed...])
+        let decoded = DecodedDocument(scalars: scalars, encoding: detected)
         rawPending = []
         try appendScalars(decoded.scalars)
     }
@@ -302,14 +325,29 @@ final class InputWindow {
         }
     }
 
-    /// Append a raw chunk: decode and append with line-ending normalization.
+    /// Append a raw chunk: decode WITHOUT line-ending normalization (the
+    /// window normalizes across chunk boundaries itself) and append. A
+    /// chunk boundary can split a multi-byte character: the incomplete
+    /// trailing sequence is held in `rawPartial` and prepended to the next
+    /// chunk, so the decoder always sees whole sequences.
     private func appendChunk(_ bytes: [UInt8]) throws {
         let enc = encodingBox ?? encoding
-        let decoded = try enc.decode(bytes)
-        try appendScalars(decoded.scalars)
+        let input = rawPartial.isEmpty ? bytes : rawPartial + bytes
+        rawPartial = []
+        // Decode as much as the buffer allows; hold back an incomplete
+        // trailing sequence.
+        let (scalars, consumed) = try enc.decodeRawPrefix(input, utf16Endian: &utf16Endian)
+        if consumed < input.count {
+            rawPartial = Array(input[consumed...])
+        }
+        try appendScalars(scalars)
     }
 
     /// Append decoded scalars with incremental line-ending normalization.
+    /// A held-back `\r` resolves against the next scalar: a following `\n`
+    /// completes the CRLF pair (one LF); any other scalar means the CR stood
+    /// alone (one LF) and the scalar is appended after it. `markFinished`
+    /// resolves a held-back CR as a lone CR.
     private func appendScalars(_ newScalars: [UInt32]) throws {
         totalDecoded += newScalars.count
         if totalDecoded > maxSize {
@@ -318,10 +356,13 @@ final class InputWindow {
         }
         for c in newScalars {
             if pendingCR {
-                // The held-back CR stood alone (a following `\n` would have
-                // been consumed as the pair's second half by `decode`), so it
-                // becomes an LF.
                 pendingCR = false
+                if c == 0x0A {
+                    // The CRLF pair: one LF for the pair.
+                    appendScalar(0x0A)
+                    continue
+                }
+                // The CR stood alone: one LF, then the current scalar.
                 appendScalar(0x0A)
             }
             if c == 0x0D {
@@ -370,10 +411,14 @@ final class InputWindow {
     /// best-effort refill so a reader sees everything currently available.
     func liveScalars() -> ArraySlice<UInt32> {
         _ = ensure(upto: position)
+        // The buffer holds `count` scalars at array indices 0..<count; the
+        // first unconsumed one is at array index `position - base`.
         let lo = position - base
         let hi = count
-        guard lo <= hi else { return scalars[base..<base] }
-        return scalars[base + lo ..< base + hi]
+        assert(scalars.count == count, "window invariant: scalars.count=\(scalars.count) count=\(count) base=\(base) position=\(position)")
+        assert(hi <= scalars.count, "window invariant: hi=\(hi) > scalars.count=\(scalars.count)")
+        guard lo <= hi else { return scalars[0..<0] }
+        return scalars[lo..<hi]
     }
 
     /// Replace the buffer with `newScalars` and set the read position (the

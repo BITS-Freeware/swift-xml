@@ -56,6 +56,11 @@ public protocol ConformanceParser {
 /// decodes it, and drains the event stream to the end. A document that parses
 /// to the end without throwing is `.parsed`; a thrown `XMLParserError` is
 /// `.rejected` with its message.
+///
+/// Each case is run three ways — as one buffer, fed in 1-byte chunks, and fed
+/// in 7-byte chunks (roadmap M9 step 2) — and all three must give identical
+/// events and outcomes. A difference is reported as a rejection so the case
+/// fails the run.
 public struct RealParser: ConformanceParser {
     public init() {}
     public func parse(_ c: ConformanceCase, root: String) throws -> ConformanceOutcome {
@@ -67,66 +72,126 @@ public struct RealParser: ConformanceParser {
             return .rejected("could not read case file: \(error)")
         }
         let bytes = [UInt8](data)
-        do {
-            // Resolve external subsets against the case's own directory so a
-            // relative SYSTEM id (e.g. "001.ent") finds its sibling file.
-            let dir = (path as NSString).deletingLastPathComponent
-            // A trailing slash so a relative system ID joins cleanly
-            // (base + "/" + systemId would otherwise double the slash).
-            let base = FileManager.default.currentDirectoryPath + "/" + dir
-            let normalizedBase = base.hasSuffix("/") ? base : base + "/" 
-            var config = XMLParserConfig()
-            config.namespaceAware = c.namespaces
-            config.externalEntityResolver = FileResolver(base: normalizedBase)
-            // Canonical output (roadmap M3 step 6): ignorable white space is
-            // significant, so the body loop must emit whitespace runs as text
-            // events for the canonical comparison.
-            config.preserveWhitespace = true
+        // Resolve external subsets against the case's own directory so a
+        // relative SYSTEM id (e.g. "001.ent") finds its sibling file.
+        let dir = (path as NSString).deletingLastPathComponent
+        // A trailing slash so a relative system ID joins cleanly
+        // (base + "/" + systemId would otherwise double the slash).
+        let base = FileManager.default.currentDirectoryPath + "/" + dir
+        let normalizedBase = base.hasSuffix("/") ? base : base + "/"
+        var config = XMLParserConfig()
+        config.namespaceAware = c.namespaces
+        config.externalEntityResolver = FileResolver(base: normalizedBase)
+        // Canonical output (roadmap M3 step 6): ignorable white space is
+        // significant, so the body loop must emit whitespace runs as text
+        // events for the canonical comparison.
+        config.preserveWhitespace = true
+
+        // The three feed modes: whole buffer, 1-byte chunks, 7-byte chunks.
+        let modes: [(name: String, chunk: Int?)] = [
+            ("whole", nil), ("1-byte", 1), ("7-byte", 7),
+        ]
+        var reference: (events: [XMLEvent], outcome: ConformanceOutcome)? = nil
+        for mode in modes {
+            let result: (events: [XMLEvent], outcome: ConformanceOutcome)
+            do {
+                result = try runCase(bytes, config: config, chunk: mode.chunk, c: c, root: root)
+            } catch let e as XMLParserError {
+                result = (([], .rejected(e.message)))
+            }
+            if let reference {
+                if result.events != reference.events {
+                    return .rejected("M9: \(mode.name) feed differs from whole-buffer feed in events")
+                }
+                switch (result.outcome, reference.outcome) {
+                case (.parsed, .parsed), (.rejected, .rejected):
+                    break
+                default:
+                    return .rejected("M9: \(mode.name) feed differs from whole-buffer feed in outcome")
+                }
+            } else {
+                reference = result
+            }
+        }
+        return reference!.outcome
+    }
+
+    /// Run one case with the given feed mode. `chunk` is nil for the whole
+    /// buffer, or the chunk size in bytes for a streamed feed.
+    private func runCase(_ bytes: [UInt8], config: XMLParserConfig, chunk: Int?,
+                         c: ConformanceCase, root: String) throws -> ([XMLEvent], ConformanceOutcome) {
+        var events: [XMLEvent] = []
+        var notations: [String: NotationDecl] = [:]
+        var rootName: String?
+        var prologPIs: [(target: String, text: String)] = []
+        if let chunk {
+            // Feed the document in `chunk`-byte pieces through the streaming
+            // parser, draining events as they arrive. The drain runs until
+            // `next()` returns nil while not paused: a nil with `isPaused`
+            // means "feed more" (which cannot happen here — the whole
+            // document was fed and `finish()` was called), and a nil without
+            // it is the end of the document, after the trailing check has run.
+            let stream = XMLStreamParser(config: config)
+            var i = 0
+            while i < bytes.count {
+                let end = min(i + chunk, bytes.count)
+                stream.feed(Array(bytes[i..<end]))
+                i = end
+            }
+            stream.finish()
+            var steps = 0
+            while true {
+                steps += 1
+                if steps > 10_000_000 { break } // runaway guard
+                if let e = try stream.next() {
+                    events.append(e)
+                    continue
+                }
+                if stream.isPaused {
+                    continue
+                }
+                break
+            }
+            notations = stream.dtdNotations
+            rootName = stream.dtdRootName
+            prologPIs = stream.dtdPrologPIs
+        } else {
             let parser = try XMLParser(bytes: bytes, config: config)
-            var events: [XMLEvent] = []
             while let e = try parser.next() {
                 events.append(e)
             }
-            // When the case carries an OUTPUT, compare the canonical form of
-            // the parse against the suite's expected canonical bytes. The
-            // OUTPUT path is relative to the case's xml:base.
-            //
-            // The suite mixes three canonical forms (sun/cxml.html): the
-            // first (James Clark) has no DTD; the second (Sun) adds a
-            // DOCTYPE listing the notation declarations; the third adds the
-            // attribute defaults. A case whose OUTPUT begins with `<!DOCTYPE`
-            // is in the second or third form. The second form lists the DTD's
-            // notation declarations in a DOCTYPE; the writer reconstructs it
-            // from the parser's DTD. The third form (attribute defaults and
-            // unparsed entities) is not produced yet, so a case whose OUTPUT
-            // needs it is skipped rather than reported as a difference.
-            if let output = c.output {
-                // The OUTPUT path is relative to the case's xml:base, which
-                // the catalog already resolved into `relativePath`'s leading
-                // directories; resolve against the case's own directory when
-                // the base-relative path does not exist.
-                var outPath = root + "/" + c.base + "/" + output
-                if !FileManager.default.fileExists(atPath: outPath) {
-                    // The catalog's `base` is relative to the entity file
-                    // that declared the TEST; the OUTPUT is relative to the
-                    // same base. Fall back to the case's own directory.
-                    outPath = root + "/" + ((path as NSString).deletingLastPathComponent) + "/" + output
-                }
-                guard let expected = try? String(contentsOfFile: outPath, encoding: .utf8) else {
-                    return .rejected("could not read canonical OUTPUT file: " + output)
-                }
-                let canonical = CanonicalWriter.serialize(events,
-                                                           notations: parser.dtdNotations,
-                                                           rootName: parser.dtdRootName,
-                                                           prologPIs: parser.dtdPrologPIs)
-                if canonical != expected {
-                    return .rejected("M3: canonical output differs")
-                }
-            }
-            return .parsed
-        } catch let e as XMLParserError {
-            return .rejected(e.message)
+            notations = parser.dtdNotations
+            rootName = parser.dtdRootName
+            prologPIs = parser.dtdPrologPIs
         }
+        return (events, try canonicalOutcome(events, notations: notations,
+                                              rootName: rootName, prologPIs: prologPIs,
+                                              c: c, root: root))
+    }
+
+    /// Compare the canonical form of the parse against the suite's expected
+    /// canonical bytes when the case carries an OUTPUT. The OUTPUT path is
+    /// relative to the case's xml:base.
+    private func canonicalOutcome(_ events: [XMLEvent], notations: [String: NotationDecl],
+                                  rootName: String?, prologPIs: [(target: String, text: String)],
+                                  c: ConformanceCase, root: String) throws -> ConformanceOutcome {
+        guard let output = c.output else { return .parsed }
+        var outPath = root + "/" + c.base + "/" + output
+        if !FileManager.default.fileExists(atPath: outPath) {
+            // The catalog's `base` is relative to the entity file that
+            // declared the TEST; the OUTPUT is relative to the same base.
+            // Fall back to the case's own directory.
+            outPath = root + "/" + ((root + "/" + c.relativePath) as NSString).deletingLastPathComponent + "/" + output
+        }
+        guard let expected = try? String(contentsOfFile: outPath, encoding: .utf8) else {
+            return .rejected("could not read canonical OUTPUT file: " + output)
+        }
+        let canonical = CanonicalWriter.serialize(events, notations: notations,
+                                                   rootName: rootName, prologPIs: prologPIs)
+        if canonical != expected {
+            return .rejected("M3: canonical output differs")
+        }
+        return .parsed
     }
 }
 

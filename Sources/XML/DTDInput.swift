@@ -311,9 +311,11 @@ struct DTDInput {
     /// frame and write the consumed length back into the frame. The Scanner
     /// sees only the frame's text, so its line/column are diagnostic only.
     ///
-    /// A windowed bottom frame is read through a Scanner over the window's
-    /// live slice; the consumed scalars are then dropped from the window so
-    /// the main scanner (which shares the window) resumes after them.
+    /// A windowed bottom frame is read by a Scanner over the window itself:
+    /// the Scanner's position is the window's position, it refills the window
+    /// as it reads, and the window position advances as it consumes — no
+    /// snapshot, so a construct that spans the buffered end is read in full
+    /// once the source delivers more.
     mutating func withFrameScanner<T>(_ body: (inout Scanner) throws -> T) throws -> T {
         prune()
         guard let li = frames.indices.last else {
@@ -321,12 +323,11 @@ struct DTDInput {
                                   message: "no DTD input frame")
         }
         if frames[li].isWindowed, let w = frames[li].window {
-            let before = w.position
-            let slice = w.liveScalars()
-            var sub = Scanner(DecodedDocument(scalars: [UInt32](slice), encoding: encoding))
+            var sub = Scanner(window: w, encoding: encoding)
             let result = try body(&sub)
-            // Advance the window past the scalars the sub-scanner consumed.
-            w.setPosition(before + sub.index)
+            // The sub-scanner moved the window's position as it read; the
+            // frame's line/column stay as they were (diagnostic only, as in
+            // the owned path).
             return result
         }
         var sub = Scanner(DecodedDocument(scalars: Array(frames[li].scalars[frames[li].index...]),
