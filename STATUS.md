@@ -12,8 +12,8 @@
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
-- Move to BITS-Freeware when ready (the repository is public under MIT until
-  then).
+- Tag v0.2.1 on this commit once CI is green, then move to BITS-Freeware (the
+  maintainer does both).
 
 ## Log
 

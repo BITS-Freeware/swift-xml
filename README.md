@@ -1,20 +1,25 @@
 # swift-xml
 
-XML for Swift that behaves the same everywhere: a pure-Swift, streaming XML 1.0 and Namespaces parser held to the W3C XML Conformance Test Suite, with a lightweight document tree, a serializer, XPath-style queries, and `Codable` support. No dependencies. Works on macOS, iOS and Linux.
+XML for Swift that behaves the same everywhere: a pure-Swift, streaming XML 1.0 and Namespaces parser held to the W3C XML Conformance Test Suite, with a lightweight document tree, a serializer, XPath-style queries, and `Codable` support. No dependencies. Works on macOS, iOS, and Linux.
 
-Status: v0.2.0. See `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`. License: MIT.
+Status: v0.2.1. See `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`. License: MIT.
 
 ## Install
 
 Add the package to your `Package.swift`:
 
 ```swift
- dependencies: [
-     .package(url: "https://github.com/Zyniker13/Geist6", from: "0.2.0"),
- ]
-// ... and in your target:
-.target(name: "YourTarget", dependencies: ["XML"])
+dependencies: [
+    .package(url: "https://github.com/BITS-Freeware/swift-xml.git", from: "0.2.1"),
+],
+targets: [
+    .target(name: "MyTarget", dependencies: [
+        .product(name: "XML", package: "swift-xml"),
+    ]),
+]
 ```
+
+The package requires Swift 5.10 or later.
 
 ## Pull API
 
